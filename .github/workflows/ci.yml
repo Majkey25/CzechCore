@@ -34,3 +34,5 @@ jobs:
         run: python -m ruff format --check .
       - if: matrix.python-version == '3.12'
         run: python -m pyright --pythonpath "$(command -v python)"
+      - if: matrix.python-version == '3.12'
+        run: python -m ty check

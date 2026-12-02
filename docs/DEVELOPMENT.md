@@ -27,6 +27,7 @@ The core engine and CI import path do not require this optional binding.
 .venv\Scripts\python -m ruff check . --no-cache
 .venv\Scripts\python -m ruff format --check .
 .venv\Scripts\python -m pyright --pythonpath .venv\Scripts\python.exe
+.venv\Scripts\python -m ty check
 .venv\Scripts\python -m pip check
 ```
 
