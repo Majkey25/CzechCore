@@ -31,6 +31,7 @@ Do not commit model files, corpora, caches, `.venv`, or generated wheels.
 .venv\Scripts\python -m ruff check . --no-cache
 .venv\Scripts\python -m ruff format --check .
 .venv\Scripts\python -m pyright --pythonpath .venv\Scripts\python.exe
+.venv\Scripts\python -m ty check
 .venv\Scripts\python -m pip check
 .venv\Scripts\python -m tools.research.validate_sources --schema-only
 .venv\Scripts\python -m tools.research.validate_taxonomy
@@ -56,7 +57,7 @@ Each JSONL line has three required string fields:
 
 ## Code requirements
 
-- Python 3.12 typing must pass strict Pyright.
+- Python 3.12 typing must pass strict Pyright and ty.
 - Ruff and repository formatting are mandatory.
 - Blocking model inference remains synchronous; do not place it directly inside
   an asynchronous server route.
