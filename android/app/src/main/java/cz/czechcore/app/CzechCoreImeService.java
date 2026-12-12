@@ -1,5 +1,7 @@
 package cz.czechcore.app;
 
+import static cz.czechcore.app.ImeTextPolicy.CONTEXT_CHARS;
+
 import android.annotation.SuppressLint;
 import android.inputmethodservice.InputMethodService;
 import android.inputmethodservice.Keyboard;
@@ -26,7 +28,6 @@ import java.util.Locale;
 public final class CzechCoreImeService extends InputMethodService
         implements KeyboardView.OnKeyboardActionListener {
     private static final int KEYCODE_NEXT_IME = -101;
-    private static final int CONTEXT_CHARS = 512;
     private static final long DEBOUNCE_MILLIS = 350;
 
     private final Handler handler = new Handler(Looper.getMainLooper());

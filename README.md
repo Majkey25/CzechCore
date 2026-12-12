@@ -45,7 +45,19 @@ To je je vážný problém.     ->  To je vážný problém.
 The engine is not a word-list spell checker. Its compact Czech Transformer sees
 the whole sentence, while deterministic guards preserve URLs, email addresses,
 paths, versions, dates, phone numbers, code-like tokens, and quotation
-boundaries.
+boundaries. For example, both Python APIs reject a change from
+`https://example.cz/docs` to `https://example.cz/docs/archiv` but allow
+punctuation after the link. The Windows and Android validators also require
+each URL, email address, version and detected filename to survive as a complete
+match, including during automatic duplicate removal. All three validators
+reject `run. sh` for `run.sh` but allow `Ahoj.Jak` to become `Ahoj. Jak`.
+The [API reference](docs/API.md#czechcorecorrect) describes which filenames
+qualify for protection. The repeated-word rule keeps `run.sh sh` intact and
+shortens `run.sh sh sh` to `run.sh sh`.
+
+When the editor returns the full 512 UTF-16 units before the cursor, both
+clients skip a potentially incomplete first token. Android also skips a token
+cut by its 480-unit sentence limit.
 
 ### Implemented capabilities
 
@@ -204,6 +216,8 @@ for edit in result.edits:
 
 Suggestion mode leaves `result.output_text` equal to the original text. Every
 edit validates that `original_text[edit.start:edit.end] == edit.source`.
+Check `result.warnings` for `sentence_too_long:start:end`. CzechCore leaves that
+span unchanged, even if it contains a repeated word.
 
 ### Explicit local rewrite
 

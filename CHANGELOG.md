@@ -13,6 +13,23 @@ All notable changes are documented here. The format follows
 - Update Android Gradle Plugin to 9.5.1 and regenerate the Gradle 9.9.1 wrapper
   with the official distribution checksum.
 
+### Fixed
+
+- Keep overlong sentences unchanged even when whitespace normalization shortens
+  the model input or the repeated-word rule skips model generation.
+- Reject Python correction and rewrite candidates that preserve a protected
+  literal only as part of a longer URL, email address, version or code token.
+- Keep complete links, email addresses and versions in Windows and Android
+  corrections. Allow sentence punctuation around links and preserve repeated
+  literals during automatic duplicate removal.
+- Prevent Windows and Android from deleting a word that matches the end of
+  a token cut off by the editor's context limit.
+- Keep a word that matches the end of a link or a filename extension, as in
+  `https://x.cz/je je` or `run.sh sh`, during repeated-word correction in
+  Python, Windows and Android.
+- Reject suggestions that split filenames such as `run.sh` into `run. sh`
+  in Python, Windows and Android, even without a repeated word.
+
 ## [0.3.2] - 2026-10-22
 
 ### Changed

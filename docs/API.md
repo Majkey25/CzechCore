@@ -56,6 +56,23 @@ Empty text returns an empty result without invoking the model.
 Documents exceeding 1,000,000 Unicode code points raise `ValueError` before
 tokenization. Split larger documents at sentence or paragraph boundaries.
 
+Correction and rewrite require each automatically detected literal to survive
+as a complete match at least as many times as it appears in the source.
+For HTTP and HTTPS links this includes the path, query and fragment. A trailing
+sentence mark or enclosing bracket can change without changing the URL.
+
+Filename detection protects names such as `run.sh`, `návod.pdf` and
+`příklad.tar.gz`. The final suffix must consist of at least two lowercase
+ASCII letters, excluding `a`, `e`, `i`, `o`, `u`, `y`, `r` and `l`. This leaves
+missing spaces in `Ahoj.Jak`, `doma.je` and `např.vlk` editable. For other
+filenames such as `data.json`, use the `protected` argument when requesting
+a rewrite.
+
+The mechanical repeated-word rule skips URLs and treats a dot between word
+characters as part of the token, even when UDPipe splits the token across
+sentences. It keeps `https://x.cz/je je` and `run.sh sh` unchanged and removes
+only the extra standalone `sh` in `run.sh sh sh`.
+
 ### `CzechCore.correct_many`
 
 ```python
@@ -74,9 +91,11 @@ evaluation reproducibility must also pin grouping/batch size: CPU padding change
 Inference batches now contain at most 16 sentences. Document preparation groups
 at most 16 documents and 1,000,000 characters at a time; results preserve every
 input in order. A long valid document is processed in successive sentence batches,
-without truncation. Sentences over 16,384 characters or the model token limit
-remain unchanged with `sentence_too_long`; token lengths are checked before tensor
-allocation. The returned tuple still requires memory proportional to all results.
+without truncation. If the original or tokenized sentence exceeds 16,384 characters
+or the encoded sentence exceeds the model token limit, CzechCore leaves the
+sentence unchanged and reports `sentence_too_long`. These limits also apply to
+repeated-word corrections. Token lengths are checked before tensor allocation.
+The returned tuple still requires memory proportional to all results.
 
 ### Hybrid semantic rewrite
 

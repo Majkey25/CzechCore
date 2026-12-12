@@ -5,9 +5,11 @@ from dataclasses import dataclass
 
 import pytest
 
-from czechcore.backend import MAX_INFERENCE_BATCH, SentenceTooLongError
+from czechcore import CzechCore
+from czechcore.assets import AssetMissingError
+from czechcore.backend import MAX_INFERENCE_BATCH, MAX_SENTENCE_CHARACTERS, SentenceTooLongError
 from czechcore.core import Hypothesis
-from czechcore.engine import MAX_DOCUMENT_CHARACTERS, CzechCore
+from czechcore.engine import MAX_DOCUMENT_CHARACTERS
 from czechcore.tokenizer import SentenceSpan
 
 
@@ -28,6 +30,9 @@ class StaticBackend:
 
 
 class TooLongBackend:
+    def validate_sentence(self, tokenized_sentence: str) -> None:
+        raise SentenceTooLongError("too long")
+
     def hypotheses(self, tokenized_sentence: str) -> tuple[Hypothesis, ...]:
         raise SentenceTooLongError("too long")
 
@@ -106,6 +111,19 @@ def test_exact_repeated_word_uses_safe_mechanical_correction() -> None:
     assert not result.edits[0].applied
 
 
+def test_filename_suffix_does_not_trigger_a_deletion_or_a_model_rewrite() -> None:
+    source = "run.sh sh"
+    engine = CzechCore(
+        tokenizer=StaticTokenizer(source),
+        backend=StaticBackend((Hypothesis("run. sh sh", -0.01, 0.99),)),
+    )
+
+    result = engine.correct(source, autocorrect=True, min_confidence=0.9)
+
+    assert result.suggested_text == result.output_text == source
+    assert result.edits == ()
+
+
 def test_autocorrect_applies_candidate_above_threshold() -> None:
     result = _engine().correct("Muži přišly domů.", autocorrect=True, min_confidence=0.8)
 
@@ -121,28 +139,49 @@ def test_autocorrect_abstains_below_threshold_but_keeps_suggestion() -> None:
     assert result.edits and not any(edit.applied for edit in result.edits)
 
 
-def test_rejects_candidate_that_changes_protected_text() -> None:
-    source = "Použij C++20."
+@pytest.mark.parametrize(
+    ("source", "candidate"),
+    [
+        ("Použij C++20.", "Použij C + + 20."),
+        ("Otevři https://example.cz/docs.", "Otevři https://example.cz/docs/archiv."),
+    ],
+)
+def test_rejects_candidate_that_changes_protected_text(source: str, candidate: str) -> None:
     engine = CzechCore(
-        tokenizer=StaticTokenizer("Použij C + + 20 ."),
-        backend=StaticBackend((Hypothesis("Použij C + + 20.", -0.1, 0.99),)),
+        tokenizer=StaticTokenizer(source),
+        backend=StaticBackend((Hypothesis(candidate, -0.1, 0.99),)),
     )
 
-    result = engine.correct(source)
+    result = engine.correct(source, autocorrect=True, min_confidence=0.9)
 
-    assert result.suggested_text == source
+    assert result.suggested_text == result.output_text == source
     assert result.edits == ()
-    assert result.warnings == ("unsafe_candidate:0:13",)
+    assert result.warnings == (f"unsafe_candidate:0:{len(source)}",)
 
 
-def test_too_long_sentence_is_left_unchanged() -> None:
-    source = "Velmi dlouhá věta."
+def test_corrects_words_and_punctuation_around_a_url() -> None:
+    url = "https://example.cz:8080/Česko_(stát)?q=a%20b&lang=cs#úvod"
+    source = f"Otevri {url} nez odejdeš."
+    candidate = f"Otevři {url}, než odejdeš."
+    engine = CzechCore(
+        tokenizer=StaticTokenizer(source),
+        backend=StaticBackend((Hypothesis(candidate, -0.1, 1.0),)),
+    )
+
+    result = engine.correct(source, autocorrect=True)
+
+    assert result.suggested_text == result.output_text == candidate
+    assert result.warnings == ()
+
+
+@pytest.mark.parametrize("source", ["Velmi dlouhá věta.", "To je je vážný problém."])
+def test_too_long_sentence_is_left_unchanged(source: str) -> None:
     engine = CzechCore(tokenizer=StaticTokenizer(source), backend=TooLongBackend())
 
     result = engine.correct(source)
 
-    assert result.output_text == source
-    assert result.warnings == ("sentence_too_long:0:18",)
+    assert result.suggested_text == result.output_text == source
+    assert result.warnings == (f"sentence_too_long:0:{len(source)}",)
 
 
 @pytest.mark.parametrize("confidence", [-0.01, 1.01])
@@ -208,6 +247,24 @@ def test_global_safety_catches_literal_split_across_sentence_spans() -> None:
     assert result.warnings == ("unsafe_document:0:21",)
 
 
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("přeložit.sh sh prosím.", "přeložit.sh sh prosím."),
+        ("přeložit.sh sh sh prosím.", "přeložit.sh sh prosím."),
+        ("Je to to.sh prosím.", "Je to to.sh prosím."),
+        ("https://x.cz/je je platný.", "https://x.cz/je je platný."),
+        ("https://x.cz/?je je je platný.", "https://x.cz/?je je platný."),
+    ],
+)
+def test_repeated_words_around_a_literal_split_by_the_tokenizer(source: str, expected: str) -> None:
+    engine = CzechCore(tokenizer=SplitTokenizer(), backend=BatchBackend())
+
+    result = engine.correct(source, autocorrect=True, min_confidence=0.9)
+
+    assert result.suggested_text == result.output_text == expected
+
+
 class LineTokenizer:
     def sentences(self, text: str) -> tuple[SentenceSpan, ...]:
         spans: list[SentenceSpan] = []
@@ -260,3 +317,53 @@ def test_document_limit_rejects_before_tokenizing_or_inference() -> None:
         engine.correct("x" * (MAX_DOCUMENT_CHARACTERS + 1))
 
     assert backend.seen == []
+
+
+def test_sentence_limit_checks_original_text_before_whitespace_normalization() -> None:
+    source = "To je" + " " * MAX_SENTENCE_CHARACTERS + "vážný problém."
+    backend = BoundedBackend()
+    engine = CzechCore(tokenizer=StaticTokenizer("To je vážný problém ."), backend=backend)
+
+    result = engine.correct(source)
+
+    assert result.suggested_text == result.output_text == source
+    assert result.warnings == (f"sentence_too_long:0:{len(source)}",)
+    assert backend.seen == []
+
+
+@pytest.fixture(scope="module")
+def model_engine() -> CzechCore:
+    try:
+        return CzechCore()
+    except AssetMissingError:
+        pytest.skip("run `czechcore download` to install model assets")
+
+
+@pytest.mark.model
+def test_model_distinguishes_filenames_from_sentence_breaks(model_engine: CzechCore) -> None:
+    results = model_engine.correct_many(
+        ("Spusť run.sh. Muži přišly domů.", "Ahoj.Jak se máš?"),
+        autocorrect=True,
+        min_confidence=0,
+    )
+
+    assert results[0].suggested_text == results[0].output_text == "Spusť run.sh. Muži přišli domů."
+    assert results[1].suggested_text == results[1].output_text == "Ahoj. Jak se máš?"
+
+
+@pytest.mark.model
+def test_repeated_words_respect_model_token_limit_in_a_document(model_engine: CzechCore) -> None:
+    long_sentence = "To je je seznam položek " + ", ".join(f"výrobek {i}" for i in range(90)) + "."
+    prefix = "Muži přišly domů. "
+    source = f"{prefix}{long_sentence} To je je vážný problém."
+    expected = f"Muži přišli domů. {long_sentence} To je vážný problém."
+
+    result, other = model_engine.correct_many(
+        (source, "Bili psa."), autocorrect=True, min_confidence=0
+    )
+
+    assert result.suggested_text == result.output_text == expected
+    start = len(prefix)
+    assert result.warnings == (f"sentence_too_long:{start}:{start + len(long_sentence)}",)
+    assert other.output_text == "Bili psa."
+    assert other.warnings == ()
