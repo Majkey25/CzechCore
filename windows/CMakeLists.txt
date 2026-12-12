@@ -42,7 +42,9 @@ enable_testing()
 add_executable(czechcore_text_test tests/text_test.cpp)
 target_link_libraries(czechcore_text_test PRIVATE czechcore_text)
 target_compile_options(czechcore_text_test PRIVATE /W4 /WX /permissive- /utf-8)
-add_test(NAME czechcore_text_test COMMAND czechcore_text_test)
+add_test(
+    NAME czechcore_text_test
+    COMMAND czechcore_text_test "${CMAKE_CURRENT_SOURCE_DIR}/../android/app/src/test/resources/protected_literals.tsv")
 
 add_executable(czechcore-broker-identity-test tests/broker_identity_test.cpp)
 target_link_libraries(czechcore-broker-identity-test PRIVATE czechcore_pipe)

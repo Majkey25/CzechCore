@@ -25,6 +25,11 @@ class CorrectionBackend(Protocol):
 
 
 @runtime_checkable
+class SentenceValidator(Protocol):
+    def validate_sentence(self, tokenized_sentence: str) -> None: ...
+
+
+@runtime_checkable
 class BatchCorrectionBackend(Protocol):
     def hypotheses_many(
         self,
@@ -102,23 +107,26 @@ class TransformerBackend:
             )
         )
 
+    def validate_sentence(self, tokenized_sentence: str) -> None:
+        if len(tokenized_sentence) > MAX_SENTENCE_CHARACTERS:
+            raise SentenceTooLongError("sentence exceeds character limit")
+        if not tokenized_sentence.strip():
+            raise ValueError("tokenized sentences cannot be empty")
+        length = len(
+            self._tokenizer.encode(tokenized_sentence, add_special_tokens=True, truncation=False)
+        )
+        if length > self._max_tokens:
+            raise SentenceTooLongError(
+                f"sentence has {length} tokens; maximum is {self._max_tokens}"
+            )
+
     def _hypotheses_batch(
         self, tokenized_sentences: Sequence[str]
     ) -> tuple[tuple[Hypothesis, ...], ...]:
         if not tokenized_sentences:
             return ()
         for sentence in tokenized_sentences:
-            if len(sentence) > MAX_SENTENCE_CHARACTERS:
-                raise SentenceTooLongError("sentence exceeds character limit")
-            if not sentence.strip():
-                raise ValueError("tokenized sentences cannot be empty")
-            length = len(
-                self._tokenizer.encode(sentence, add_special_tokens=True, truncation=False)
-            )
-            if length > self._max_tokens:
-                raise SentenceTooLongError(
-                    f"sentence has {length} tokens; maximum is {self._max_tokens}"
-                )
+            self.validate_sentence(sentence)
         encoded = self._tokenizer(
             tokenized_sentences,
             return_tensors="pt",

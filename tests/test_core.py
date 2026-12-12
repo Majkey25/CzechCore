@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from czechcore.core import (
@@ -7,6 +9,7 @@ from czechcore.core import (
     TextEdit,
     apply_edits,
     candidate_is_safe,
+    candidate_preserves_literals,
     extract_edits,
     protected_literals,
     remove_adjacent_repeated_words,
@@ -95,10 +98,60 @@ def test_extract_edits_returns_empty_for_unchanged_text() -> None:
         ('Řekl: "Přijdu."', 'Řekl: " Přijdu. "'),
         ("Model AI funguje.", "Model A I funguje."),
         ("Verze je v1.2.3.", "Verze je v1.2.30."),
+        ("Verze je v1.2.3.", "Verze je v1.2.3.4."),
+        ("Piš na a@example.cz.", "Piš na a@example.cz.com."),
+        ("Použij C++.", "Použij C++20."),
     ],
 )
 def test_rejects_candidate_that_changes_protected_literal(source: str, candidate: str) -> None:
     assert not candidate_is_safe(source, candidate, max_changed_ratio=0.35)
+
+
+@pytest.mark.parametrize(
+    ("source", "candidate"),
+    [
+        ("docs", "docs?lang=cs"),
+        ("docs/", "docs/nové"),
+        ("docs", "docs#úvod"),
+        ("docs#úvod", "docs#úvod-dále"),
+        ("docs#část", "docs#část/další"),
+        ("a(b)/soubor", "a(b)/jiný"),
+        ("a?key[]=cs", "a?key[]=en"),
+        ("O'Brien", "O'Brian"),
+    ],
+)
+def test_rejects_changes_to_the_whole_url(source: str, candidate: str) -> None:
+    prefix = "Otevři https://example.cz/"
+    assert not candidate_is_safe(f"{prefix}{source}.", f"{prefix}{candidate}.", 0.35)
+
+
+def test_protected_url_must_remain_a_separate_occurrence() -> None:
+    url = "https://example.cz/docs"
+    source = f"Zkus {url} nebo {url}."
+
+    assert not candidate_is_safe(source, f"Zkus {url} nebo {url}/archiv.", 0.35)
+    assert not candidate_is_safe(source, f"Zkus {url} nebo https://x.cz/?q={url}.", 0.35)
+    assert not candidate_is_safe(source, f"Zkus {url} nebo před{url}.", 0.35)
+
+
+def test_adjacent_links_are_protected_independently() -> None:
+    source = "[A](https://example.cz/a)[B](https://example.cz/b)"
+    assert not candidate_is_safe(source, source.replace("/b)", "/b/c)"), 0.35)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.cz/a_(b)/c?q=čaj%20s+medem&sort=a,b#část-1",
+        "http://[::1]:8080/docs/",
+        "HTTPS://example.cz/docs#",
+    ],
+)
+def test_url_excludes_surrounding_punctuation(url: str) -> None:
+    assert protected_literals(f"Viz ({url}), prosím.") == (url,)
+    assert protected_literals(f"Viz „{url}.“") == (url,)
+    assert protected_literals(f"Viz '{url}…'") == (url,)
+    assert candidate_is_safe(f"Viz {url}.", f"Viz {url}!", 0.35)
 
 
 def test_detects_protected_literals_in_source_order() -> None:
@@ -111,6 +164,14 @@ def test_detects_protected_literals_in_source_order() -> None:
         "majkey25@example.cz",
         "C++20",
     )
+
+
+def test_protected_literals_match_native_policy_cases() -> None:
+    cases = Path(__file__).parents[1] / "android/app/src/test/resources/protected_literals.tsv"
+    for line in cases.read_text(encoding="utf-8").splitlines():
+        expected, source, candidate = line.split("\t")
+        assert expected in {"accept", "reject"}
+        assert candidate_preserves_literals(source, candidate) == (expected == "accept"), line
 
 
 def test_accepts_small_correction_that_preserves_protected_literals() -> None:
@@ -139,3 +200,19 @@ def test_removes_exact_adjacent_repeated_word(words: str) -> None:
 
 def test_keeps_rhetorical_repetition_separated_by_punctuation() -> None:
     assert remove_adjacent_repeated_words("Velmi, velmi dobře.") == "Velmi, velmi dobře."
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("run.sh sh", "run.sh sh"),
+        ("Spusť run run.sh dnes.", "Spusť run run.sh dnes."),
+        ("Viz příklad.tar.gz gz gz níže.", "Viz příklad.tar.gz gz níže."),
+        ("Spusť run.sh. Je je to tak?", "Spusť run.sh. Je to tak?"),
+        ("Viz https://x.cz/?je je platný.", "Viz https://x.cz/?je je platný."),
+        ("Viz https://x.cz/je je je platný.", "Viz https://x.cz/je je platný."),
+        ("Protokol https https://x.cz/", "Protokol https https://x.cz/"),
+    ],
+)
+def test_repetition_requires_whole_words_around_a_literal(source: str, expected: str) -> None:
+    assert remove_adjacent_repeated_words(source) == expected
