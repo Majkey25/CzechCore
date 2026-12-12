@@ -16,7 +16,7 @@ void require(bool condition) {
 
 }  // namespace
 
-int main(int argc, char** argv) {
+int main() {
   using czechcore::WordPieceTokenizer;
 
   const std::string unicode = "Příliš 👨‍👩‍👧";
@@ -74,8 +74,7 @@ int main(int argc, char** argv) {
       "Kontakt majkey25@example.cz, verze v1.2.3.",
       "Kontakt majkey25@ example. cz, verze v1. 2. 3."));
 
-  require(argc == 2);
-  std::ifstream cases(argv[1]);
+  std::ifstream cases(PROTECTED_LITERALS_PATH);
   require(cases.peek() != std::char_traits<char>::eof());
   std::string line;
   while (std::getline(cases, line)) {
