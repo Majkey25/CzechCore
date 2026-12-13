@@ -8,8 +8,8 @@ abstract: >-
   review-only local semantic rewrite path.
 authors:
   - family-names: Majkey25
-version: 0.3.2
-date-released: 2026-10-22
+version: 0.3.3
+date-released: 2026-12-13
 license: MIT
 repository-code: "https://github.com/Majkey25/CzechCore"
 url: "https://github.com/Majkey25/CzechCore"

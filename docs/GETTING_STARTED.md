@@ -10,6 +10,9 @@ Choose your operating system:
 
 ## Support matrix
 
+The table records the v0.3.2 verification baseline. The installation commands
+below use the v0.3.3 release.
+
 | Platform | v0.3.2 status | Installation | Verification |
 | --- | --- | --- | --- |
 | Windows x64 | Supported research runtime | Python wheel in a venv | Physical Windows + hosted VM |
@@ -43,18 +46,18 @@ The exact command is platform-specific and shown in each guide.
 
 ## Release artifact
 
-Release: [CzechCore v0.3.2](https://github.com/Majkey25/CzechCore/releases/tag/v0.3.2)
+Release: [CzechCore v0.3.3](https://github.com/Majkey25/CzechCore/releases/tag/v0.3.3)
 
 Wheel:
 
 ~~~text
-czechcore-0.3.2-py3-none-any.whl
+czechcore-0.3.3-py3-none-any.whl
 ~~~
 
 Expected SHA-256:
 
 ~~~text
-c96f86e2471992b75872c66de5ddbb526f7cc5dcb4cd428f7813c5bab1ff902d
+926c110b1a5743a766d55d440bdf883d5e6d9b754fd51ec3a964dcf8c392fcec
 ~~~
 
 Do not install a wheel with a different hash unless a different published release
