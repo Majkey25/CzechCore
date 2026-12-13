@@ -1,6 +1,6 @@
 # Install CzechCore on Linux
 
-## Verified status
+## Verification baseline for v0.3.2
 
 CzechCore v0.3.2 supports a clean Ubuntu x64 virtual machine
 with Python 3.12, the public wheel, pinned assets, and real model inference.
@@ -30,20 +30,20 @@ For another distribution, install a 64-bit CPython 3.12 interpreter and venv
 support from the distribution or [python.org](https://www.python.org/downloads/).
 Do not translate the Ubuntu package names blindly.
 
-## 2. Download and verify v0.3.2
+## 2. Download and verify v0.3.3
 
 ~~~bash
 mkdir -p CzechCoreRuntime
 cd CzechCoreRuntime
-curl -fL -o czechcore-0.3.2-py3-none-any.whl \
-  https://github.com/Majkey25/CzechCore/releases/download/v0.3.2/czechcore-0.3.2-py3-none-any.whl
-sha256sum czechcore-0.3.2-py3-none-any.whl
+curl -fL -o czechcore-0.3.3-py3-none-any.whl \
+  https://github.com/Majkey25/CzechCore/releases/download/v0.3.3/czechcore-0.3.3-py3-none-any.whl
+sha256sum czechcore-0.3.3-py3-none-any.whl
 ~~~
 
 Required hash:
 
 ~~~text
-c96f86e2471992b75872c66de5ddbb526f7cc5dcb4cd428f7813c5bab1ff902d
+926c110b1a5743a766d55d440bdf883d5e6d9b754fd51ec3a964dcf8c392fcec
 ~~~
 
 Stop if it differs.
@@ -53,7 +53,7 @@ Stop if it differs.
 ~~~bash
 python3.12 -m venv .venv
 .venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install ./czechcore-0.3.2-py3-none-any.whl
+.venv/bin/python -m pip install ./czechcore-0.3.3-py3-none-any.whl
 .venv/bin/python -m pip check
 .venv/bin/czechcore --version
 ~~~
@@ -62,7 +62,7 @@ Expected:
 
 ~~~text
 No broken requirements found.
-czechcore 0.3.2
+czechcore 0.3.3
 ~~~
 
 Never install CzechCore into the distribution-managed system environment.

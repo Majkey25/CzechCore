@@ -6,11 +6,13 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-13
+
 ### Changed
 
-- Update the CTranslate2 converter and documented native runtime to 4.9.0, with
+- Update the CTranslate2 converter to 4.9.2, with
   an offline FP32 BART conversion and token score regression test.
-- Update Android Gradle Plugin to 9.5.1 and regenerate the Gradle 9.9.1 wrapper
+- Update Android Gradle Plugin to 9.5.1 and regenerate the Gradle 9.9.3 wrapper
   with the official distribution checksum.
 
 ### Fixed
@@ -181,7 +183,10 @@ All notable changes are documented here. The format follows
 - Android, Windows, ONNX/INT8, paragraph context, and personalization are not part
   of `v0.1.0`.
 
-[Unreleased]: https://github.com/Majkey25/CzechCore/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Majkey25/CzechCore/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/Majkey25/CzechCore/compare/v0.3.2...v0.3.3
+[0.3.2]: https://github.com/Majkey25/CzechCore/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/Majkey25/CzechCore/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/Majkey25/CzechCore/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Majkey25/CzechCore/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Majkey25/CzechCore/releases/tag/v0.1.0

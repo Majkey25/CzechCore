@@ -24,8 +24,8 @@
 </p>
 
 > [!IMPORTANT]
-> `v0.3.2` is a research alpha, not a claim of perfect Czech or production-safe
-> silent autocorrection. The proofread engine, structured edits, evaluation
+> `v0.3.3` remains a research release. Review proposed edits before applying
+> them. The proofread engine, structured edits, evaluation
 > pipeline, review-only local rewrite path, Android IME, and Windows TSF source
 > adapters are implemented. Native Android/Windows binaries remain unsigned and
 > are therefore not distributed as production artifacts.
