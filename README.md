@@ -91,6 +91,22 @@ cut by its 480-unit sentence limit.
 Broad rewrite is intentionally separate from proofread. A fluent LLM sentence
 can still alter a name, number, negation, modality, or claim.
 
+## Choosing an edit contract
+
+If your editor needs to underline individual changes, keep the exact original string alongside the result. Each edit points into that string. Applying an earlier edit can move a later offset.
+
+```mermaid
+flowchart TD
+    Text["Original text"] --> Need{"Need original offsets?"}
+    Need -->|Yes| Proof["Proofread"]
+    Proof --> Edits["Review ordered TextEdits"]
+    Need -->|No, rephrase| Rewrite["Request a local rewrite"]
+    Rewrite --> Guards["Check numbers, literals and structure"]
+    Guards --> Review["Review the whole suggestion"]
+```
+
+For example, inserting a character before a later spelling error shifts its position by one. Apply non-overlapping edits from the end or rebuild from untouched spans. See [the proofreader](src/czechcore/engine.py), [the rewrite implementation](src/czechcore/rewrite.py) and [the design decision](docs/decisions/0004-separate-proofread-and-rewrite.md).
+
 ## Measured status
 
 The repository distinguishes a small regression suite from standard-corpus
