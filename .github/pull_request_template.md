@@ -1,22 +1,21 @@
-## Change
+## Problem and scope
 
-Describe the user-visible behavior and why the change belongs in CzechCore.
+<!-- Who is affected? What should happen instead? Link the existing issue for a substantial change. Keep one reviewable change per PR. -->
 
-## Evidence
+## Verification
+
+<!-- List commands or manual steps, actual results and anything not tested. Add focused regression evidence when behavior changes. Use synthetic data. -->
+
+## Review notes
+
+<!-- Note permission, dependency, compatibility or licensing changes if applicable. Confirm you reviewed your own diff, including AI-assisted work. -->
+
+## Project checks
 
 - [ ] Regression or feature test added where behavior changed
 - [ ] Relevant live model scenario run
 - [ ] Benchmark run when correction output can change
 - [ ] Documentation and changelog updated
-
-Commands and exact results:
-
-```text
-paste results here
-```
-
-## Safety
-
 - [ ] User text remains local
 - [ ] No model/corpus/cache/build artifact is committed
 - [ ] Protected literals and exact offsets remain valid
