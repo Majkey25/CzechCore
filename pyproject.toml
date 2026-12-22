@@ -48,7 +48,7 @@ research = [
 ]
 portable = [
     "cmake==4.4.4",
-    "ctranslate2==4.9.2",
+    "ctranslate2==4.9.4",
     "ninja==1.13.2",
 ]
 
