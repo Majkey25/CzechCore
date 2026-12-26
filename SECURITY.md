@@ -4,6 +4,7 @@
 
 | Version | Supported |
 | --- | --- |
+| `0.4.x` | Yes |
 | `0.3.x` | Yes |
 | `0.2.x` | Security fixes only |
 | Older or untagged snapshots | No guarantee |
@@ -33,6 +34,9 @@ and include:
 - The UDPipe model is downloaded over HTTPS and accepted only after SHA-256
   verification.
 - Model and tokenizer files are untrusted external inputs until those checks pass.
+- The desktop alignment module has no host imports. Its per-thread memory is reused,
+  so the input text in it is overwritten with zeros after every call, including
+  failed calls. Other copies in process memory are not erased.
 - Python correction accepts at most 1,000,000 characters per document and runs
   neural inference in batches of at most 16 sentences. Sentences exceeding 16,384
   characters or the model token limit stay unchanged with a warning; token limits

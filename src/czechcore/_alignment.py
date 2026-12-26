@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import ctypes
 import struct
 import threading
 from collections import Counter
 from difflib import SequenceMatcher
 from functools import cache
 from pathlib import Path
-from typing import TYPE_CHECKING, NamedTuple, cast
+from typing import TYPE_CHECKING, NamedTuple
 
 if TYPE_CHECKING:
     import wasmtime
@@ -23,10 +24,12 @@ class Alignment(NamedTuple):
 
 _LIMIT = 16_384
 # An initial Wasmtime import can cost as much as comparing millions of
-# matching positions in Python. Avoid it for a one-off check.
-_COLD_MATCHES = 1 << 21
+# matching positions in Python. Avoid it for a one-off check or a few hundred
+# ordinary sentences, whose remaining work would not repay the startup.
+_COLD_MATCHES = 1 << 22
 # Each gap except the first follows at least one matched character.
 _OUTPUT_WORDS = 1 + 4 * (_LIMIT + 1)
+_BUFFER_BYTES = 4 * (2 * _LIMIT + _OUTPUT_WORDS)
 _MEMORY_LIMIT = 8 * 1024 * 1024
 
 
@@ -42,6 +45,19 @@ def _module() -> tuple[wasmtime.Engine, wasmtime.Module]:
     return engine, wasmtime.Module(engine, wasm)
 
 
+def _function(store: wasmtime.Store, export: object, params: int, results: int) -> wasmtime.Func:
+    """Accept only a function with the given number of i32 parameters and results."""
+    import wasmtime
+
+    if not isinstance(export, wasmtime.Func):
+        raise ValueError("invalid alignment export")
+    signature = export.type(store)
+    i32 = wasmtime.ValType.i32()
+    if signature.params != [i32] * params or signature.results != [i32] * results:
+        raise ValueError("invalid alignment signature")
+    return export
+
+
 class _Kernel:
     def __init__(self) -> None:
         import wasmtime
@@ -50,30 +66,41 @@ class _Kernel:
         self.store = wasmtime.Store(engine)
         self.store.set_limits(memory_size=_MEMORY_LIMIT)
         exports = wasmtime.Instance(self.store, module, []).exports(self.store)
-        self.memory = cast(wasmtime.Memory, exports["memory"])
-        self.compare = cast(wasmtime.Func, exports["align_changes"])
-        cast(wasmtime.Func, exports["__wasm_call_ctors"])(self.store)
-        allocate = cast(wasmtime.Func, exports["blood_alloc"])
-        self.start = int(allocate(self.store, 4 * (2 * _LIMIT + _OUTPUT_WORDS), 16))
-        if self.start <= 0:
+        memory = exports["memory"]
+        if not isinstance(memory, wasmtime.Memory):
+            raise ValueError("invalid alignment memory")
+        self.memory = memory
+        self.compare = _function(self.store, exports["align_changes"], 6, 1)
+        _function(self.store, exports["__wasm_call_ctors"], 0, 0)(self.store)
+        allocate = _function(self.store, exports["blood_alloc"], 2, 1)
+        self.start = int(allocate(self.store, _BUFFER_BYTES, 16))
+        # Clearing the input writes through a raw pointer, so check the whole
+        # buffer once. Linear memory never shrinks.
+        if not 0 < self.start <= self.memory.data_len(self.store) - _BUFFER_BYTES:
             raise MemoryError("Blood alignment buffer allocation failed")
         self.out = self.start + 8 * _LIMIT
 
     def align(self, source: str, target: str) -> Alignment:
         # A fixed-width encoding keeps Python indices even for astral characters.
         data = (source + target).encode("utf-32-le", "surrogatepass")
-        self.memory.write(self.store, data, self.start)
-        words = int(
-            self.compare(
-                self.store,
-                self.start,
-                len(source),
-                self.start + 4 * len(source),
-                len(target),
-                self.out,
-                _OUTPUT_WORDS,
+        try:
+            self.memory.write(self.store, data, self.start)
+            words = int(
+                self.compare(
+                    self.store,
+                    self.start,
+                    len(source),
+                    self.start + 4 * len(source),
+                    len(target),
+                    self.out,
+                    _OUTPUT_WORDS,
+                )
             )
-        )
+        finally:
+            # The thread keeps this memory, so do not leave typed text in it.
+            # The call may have moved the memory. Look up the address again.
+            base = ctypes.addressof(self.memory.data_ptr(self.store).contents)
+            ctypes.memset(base + self.start, 0, len(data))
         if not 1 <= words <= _OUTPUT_WORDS or words % 4 != 1:
             raise ValueError("invalid alignment size")
         result = self.memory.read(self.store, self.out, self.out + 4 * words)

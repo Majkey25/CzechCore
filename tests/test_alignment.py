@@ -68,7 +68,7 @@ def test_cold_and_warm_dispatch_keep_the_same_ranges(monkeypatch: pytest.MonkeyP
         # Each pair contributes 256**2 matching positions to the initial scan.
         source = "ř" * 256
         target = source + "!"
-        for _ in range(31):
+        for _ in range(63):
             assert pool.submit(_alignment.align, source, target).result() == (
                 1,
                 [(256, 256, 256, 257)],
@@ -142,6 +142,92 @@ def test_forged_change_cost_cannot_lower_the_threshold(monkeypatch: pytest.Monke
         monkeypatch.setattr(wasmtime.Memory, "read", corrupted_read)
         assert not pool.submit(candidate_is_safe, source, target, 0.0).result()
         assert pool.submit(_alignment.blood_alignment, source, target).result() is None
+
+
+def test_input_is_cleared_from_cached_memory(monkeypatch: pytest.MonkeyPatch) -> None:
+    source = "Soukromý text 🙂 " * 20
+    marker = "Soukromý".encode("utf-32-le")
+    write = wasmtime.Memory.write
+    buffers: list[tuple[wasmtime.Memory, wasmtime.Store]] = []
+
+    def traced_write(
+        memory: wasmtime.Memory, store: wasmtime.Store, value: bytes, start: int
+    ) -> int:
+        buffers.append((memory, store))
+        return write(memory, store, value, start)
+
+    def text_remains() -> bool:
+        memory, store = buffers[-1]
+        return marker in memory.read(store, 0, None)
+
+    def trap(*args: object) -> None:
+        assert text_remains()
+        raise wasmtime.Trap("synthetic trap")
+
+    def check() -> None:
+        _check(source, source + "!")
+        assert not text_remains()
+        monkeypatch.setattr(wasmtime.Func, "__call__", trap)
+        assert _alignment.blood_alignment(source, source + "?") is None
+        assert len(buffers) == 2
+        assert not text_remains()
+
+    monkeypatch.setattr(wasmtime.Memory, "write", traced_write)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pool.submit(check).result()
+
+
+# This stand-in reports that the first character changed, in the format of the
+# packaged module, so a rejected variant fails only because of its ABI.
+_ALIGN = """(func (export "align_changes") (param i32 i32 i32 i32 i32 i32) {result}
+    (i32.store (local.get 4) (i32.const 1)) (i32.store offset=4 (local.get 4) (i32.const 0))
+    (i32.store offset=8 (local.get 4) (i32.const 1))
+    (i32.store offset=12 (local.get 4) (i32.const 0))
+    (i32.store offset=16 (local.get 4) (i32.const 1)) {value})"""
+_ALLOC = '(func (export "blood_alloc") (param i32 i32) {result} {value})'
+_EXPORTS = {
+    "memory": '(memory (export "memory") 8)',
+    "ctors": '(func (export "__wasm_call_ctors"))',
+    "alloc": _ALLOC.format(result="(result i32)", value="i32.const 16"),
+    "align": _ALIGN.format(result="(result i32)", value="i32.const 5"),
+}
+
+
+@pytest.mark.parametrize(
+    ("change", "accepted"),
+    [
+        ({}, True),
+        ({"align": _ALIGN.format(result="", value="")}, False),
+        ({"align": _ALIGN.format(result="(result f64)", value="f64.const 5")}, False),
+        ({"align": '(global (export "align_changes") i32 (i32.const 5))'}, False),
+        ({"alloc": _ALLOC.format(result="", value="")}, False),
+        ({"alloc": _ALLOC.format(result="(result i32)", value="i32.const 524000")}, False),
+        ({"memory": '(memory 8) (func (export "memory"))'}, False),
+    ],
+    ids=[
+        "valid",
+        "align without result",
+        "align with f64 result",
+        "align is not a function",
+        "alloc without result",
+        "buffer outside memory",
+        "memory is a function",
+    ],
+)
+def test_module_with_wrong_abi_is_rejected(
+    monkeypatch: pytest.MonkeyPatch, change: dict[str, str], accepted: bool
+) -> None:
+    engine = wasmtime.Engine()
+    module = wasmtime.Module(engine, f"(module {' '.join((_EXPORTS | change).values())})")
+    monkeypatch.setattr(_alignment, "_module", lambda: (engine, module))
+
+    def check() -> None:
+        expected = (1, [(0, 1, 0, 1)])
+        assert _alignment.blood_alignment("a", "b") == (expected if accepted else None)
+        assert _alignment.align("a", "b") == expected
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pool.submit(check).result()
 
 
 def test_bounded_buffer_handles_sentence_limit_and_refuses_oversize() -> None:

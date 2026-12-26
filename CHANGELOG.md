@@ -13,7 +13,8 @@ All notable changes are documented here. The format follows
 - The desktop Python engine and character-level research metrics use a packaged
   Blood WebAssembly module for longer sentence pairs. Wasmtime runs it locally.
   The engine defers loading until enough comparison work accumulates. Short
-  inputs and unsupported runtimes use the Python reference algorithm.
+  inputs and unsupported runtimes use the Python reference algorithm. The input
+  text is cleared from the module's reused memory after every call.
 - An accepted edit now reuses the alignment that passed the safety threshold.
   Unicode offsets, protected text, scoring policy and model weights are unchanged.
 

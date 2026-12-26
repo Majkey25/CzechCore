@@ -9,8 +9,10 @@ and invalid output use Python's `SequenceMatcher` with `autojunk=False`.
 Each thread starts in Python. For eligible pairs it counts the matching
 positions that the first pass of `SequenceMatcher` would visit. For example,
 two occurrences of `ř` on one side and three on the other contribute six.
-At 2,097,152 cumulative matches the thread switches to Blood. This keeps
-one-off checks and sparse comparisons from paying for runtime initialization.
+At 4,194,304 cumulative matches the thread switches to Blood. This keeps
+one-off checks, sparse comparisons and a few hundred ordinary sentences from
+paying for runtime initialization. An ordinary 256-character correction adds
+about 4,200 matches, so the switch comes after roughly 1,000 of them.
 Once the thread has a kernel, it skips the counting step.
 
 The compiled module is shared. Each thread has a separate store with an
@@ -18,6 +20,12 @@ The compiled module is shared. Each thread has a separate store with an
 only the supplied text buffers. The Python side checks ranges, unchanged
 spans and the reported cost before accepting the result. It still checks
 protected literals and quotation boundaries before alignment.
+
+A thread keeps its linear memory between calls. The Python side overwrites the
+input text there with zeros after every call, including calls that fail. This
+does not erase other copies, such as Python strings and the encoded buffer.
+A module whose exports have the wrong type or signature is rejected, and the
+thread stays in Python.
 
 The wheel needs no compiler. Wasmtime is a desktop dependency. The Android IME
 and Windows TSF source adapters have separate native validators and do not load
