@@ -146,9 +146,12 @@ def blood_alignment(source: str, target: str) -> Alignment | None:
         _local.disabled = True
         return None
     try:
-        if _local.kernel is None:
-            _local.kernel = _Kernel()
-        return _local.kernel.align(source, target)
+        kernel = _local.kernel or _Kernel()
+        # An interrupt can stop the input clear. Cache only a completed call.
+        _local.kernel = None
+        result = kernel.align(source, target)
+        _local.kernel = kernel
+        return result
     except (wasmtime.WasmtimeError, wasmtime.Trap, OSError, MemoryError, ValueError, LookupError):
         _local.kernel = None
         _local.disabled = True

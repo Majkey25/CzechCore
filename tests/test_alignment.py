@@ -146,6 +146,30 @@ def test_forged_change_cost_cannot_lower_the_threshold(monkeypatch: pytest.Monke
         assert pool.submit(_alignment.blood_alignment, source, target).result() is None
 
 
+def test_interrupted_clear_discards_the_cached_kernel(monkeypatch: pytest.MonkeyPatch) -> None:
+    stores: list[wasmtime.Store] = []
+    write = wasmtime.Memory.write
+
+    def trace(memory: wasmtime.Memory, store: wasmtime.Store, value: bytes, start: int) -> int:
+        stores.append(store)
+        return write(memory, store, value, start)
+
+    def interrupt(*args: object) -> None:
+        raise KeyboardInterrupt
+
+    def check() -> None:
+        monkeypatch.setattr(wasmtime.Memory, "write", trace)
+        with monkeypatch.context() as patch:
+            patch.setattr("ctypes.memset", interrupt)
+            with pytest.raises(KeyboardInterrupt):
+                _alignment.blood_alignment("ráno", "rána")
+        assert _alignment.blood_alignment("a", "b") is not None
+        assert len(stores) == 2 and stores[0] is not stores[1]
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pool.submit(check).result()
+
+
 def test_input_is_cleared_from_cached_memory(monkeypatch: pytest.MonkeyPatch) -> None:
     source = "Soukromý text 🙂 " * 20
     marker = "Soukromý".encode("utf-32-le")
