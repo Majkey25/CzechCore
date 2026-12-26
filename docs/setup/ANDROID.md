@@ -120,7 +120,7 @@ The final application must:
 The v0.4.0 desktop wheel SHA-256 is:
 
 ~~~text
-27dce061d042ba7d1a749793511670d29326671b6efadd78693dde7f660eadf2
+82aa2aa724fa84c220ecb8fe2b126f0abf46a1f8f5a67c6b0df3435ebd63df23
 ~~~
 
 This hash documents the desktop release only. It is not an APK checksum.

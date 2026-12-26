@@ -83,6 +83,9 @@ class _Kernel:
     def align(self, source: str, target: str) -> Alignment:
         # A fixed-width encoding keeps Python indices even for astral characters.
         data = (source + target).encode("utf-32-le", "surrogatepass")
+        # Bound the raw clear even if a future caller bypasses blood_alignment.
+        if len(data) > self.out - self.start:
+            raise ValueError("alignment input exceeds the allocated buffer")
         try:
             self.memory.write(self.store, data, self.start)
             words = int(
