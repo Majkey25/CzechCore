@@ -4,11 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "czechcore"
-version = "0.3.3"
+version = "0.4.0"
 description = "Offline context-aware Czech grammar correction engine"
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
 license = "MIT"
+license-files = ["LICENSE", "blood/LICENSE"]
 authors = [{ name = "Majkey25" }]
 keywords = ["czech", "grammar-correction", "nlp", "offline", "spellcheck"]
 classifiers = [
@@ -27,6 +28,7 @@ dependencies = [
     "torch>=2.13,<3",
     "transformers>=5.15,<6",
     "ufal.udpipe>=1.4,<2",
+    "wasmtime>=51,<52",
 ]
 
 [project.urls]
@@ -60,7 +62,7 @@ czechcore-benchmark = "czechcore.benchmark:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-czechcore = ["py.typed"]
+czechcore = ["py.typed", "align.wasm"]
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers"

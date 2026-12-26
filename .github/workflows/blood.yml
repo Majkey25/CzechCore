@@ -1,0 +1,37 @@
+name: Reproduce Blood alignment
+
+on:
+  pull_request:
+    paths: ['blood/**', 'src/czechcore/align.wasm', '.github/workflows/blood.yml']
+  push:
+    branches: [main]
+    paths: ['blood/**', 'src/czechcore/align.wasm', '.github/workflows/blood.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch the pinned compiler and verify it before extraction
+        shell: pwsh
+        run: |
+          $archive = "$env:RUNNER_TEMP\blood.zip"
+          Invoke-WebRequest -Uri https://github.com/anomalyco/blood/releases/download/v0.0.23/blood-0.0.23-windows-x86_64.zip -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne '5db3eb5c56217271f373b0000e5e6f8943a2eb22bf043af9d9da8aa95a2869dc') {
+            throw 'Unexpected Blood archive'
+          }
+          $tools = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\blood"
+          tar.exe -xf $archive -C $tools.FullName
+          "$env:RUNNER_TEMP\blood\bin" >> $env:GITHUB_PATH
+      - name: Rebuild with the Android NDK LLVM toolchain and compare bytes
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "$env:ANDROID_HOME\ndk\28.2.13676358")) {
+            & "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat" 'ndk;28.2.13676358'
+          }
+          ./blood/build.ps1 -Check

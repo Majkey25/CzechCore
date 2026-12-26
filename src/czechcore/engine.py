@@ -17,10 +17,9 @@ from czechcore.core import (
     Hypothesis,
     TextEdit,
     apply_edits,
-    candidate_is_safe,
     candidate_preserves_invariants,
-    extract_edits,
     repeated_word_candidate,
+    safe_edits,
 )
 from czechcore.tokenizer import CzechTokenizer, SentenceSpan
 
@@ -196,11 +195,14 @@ class CzechCore:
             if top.confidence < suggestion_min_confidence:
                 warnings.append(f"low_confidence:{sentence.start}:{sentence.end}")
                 continue
-            if not candidate_is_safe(source, top.text, max_changed_ratio):
+            apply_candidate = autocorrect and top.confidence >= min_confidence
+            proposed = safe_edits(
+                source, top.text, top.confidence, apply_candidate, max_changed_ratio
+            )
+            if proposed is None:
                 warnings.append(f"unsafe_candidate:{sentence.start}:{sentence.end}")
                 continue
 
-            apply_candidate = autocorrect and top.confidence >= min_confidence
             edits.extend(
                 TextEdit(
                     sentence.start + edit.start,
@@ -211,7 +213,7 @@ class CzechCore:
                     edit.confidence,
                     edit.applied,
                 )
-                for edit in extract_edits(source, top.text, top.confidence, apply_candidate)
+                for edit in proposed
             )
 
         if not edits:

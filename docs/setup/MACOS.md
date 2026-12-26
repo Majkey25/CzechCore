@@ -29,20 +29,20 @@ Python 3.12.x
 
 Do not use the old Apple-provided system Python.
 
-## 2. Download and verify v0.3.3
+## 2. Download and verify v0.4.0
 
 ~~~bash
 mkdir -p CzechCoreRuntime
 cd CzechCoreRuntime
-curl -fL -o czechcore-0.3.3-py3-none-any.whl \
-  https://github.com/Majkey25/CzechCore/releases/download/v0.3.3/czechcore-0.3.3-py3-none-any.whl
-shasum -a 256 czechcore-0.3.3-py3-none-any.whl
+curl -fL -o czechcore-0.4.0-py3-none-any.whl \
+  https://github.com/Majkey25/CzechCore/releases/download/v0.4.0/czechcore-0.4.0-py3-none-any.whl
+shasum -a 256 czechcore-0.4.0-py3-none-any.whl
 ~~~
 
 Required hash:
 
 ~~~text
-926c110b1a5743a766d55d440bdf883d5e6d9b754fd51ec3a964dcf8c392fcec
+fab1d6f9003c8b1d00b0eeaab6f71bc9d6f4bd92cded60df379db802e549ff93
 ~~~
 
 Stop if it differs.
@@ -52,7 +52,7 @@ Stop if it differs.
 ~~~bash
 python3.12 -m venv .venv
 .venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install ./czechcore-0.3.3-py3-none-any.whl
+.venv/bin/python -m pip install ./czechcore-0.4.0-py3-none-any.whl
 .venv/bin/python -m pip check
 .venv/bin/czechcore --version
 ~~~
@@ -61,7 +61,7 @@ Expected:
 
 ~~~text
 No broken requirements found.
-czechcore 0.3.3
+czechcore 0.4.0
 ~~~
 
 ## 4. Download pinned assets

@@ -3,6 +3,7 @@
 .reference/
 .ruff_cache/
 .venv/
+blood/.blood/
 __pycache__/
 build/
 dist/

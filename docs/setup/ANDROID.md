@@ -1,12 +1,12 @@
 # CzechCore on Android
 
 > [!CAUTION]
-> No signed APK is available in v0.3.3. The desktop Python/PyTorch wheel cannot be
+> No signed APK is available in v0.4.0. The desktop Python/PyTorch wheel cannot be
 > installed as an Android keyboard or spell checker. Termux is not supported.
 
 ## Current status
 
-Android is not installable from a signed binary in the v0.3.3 release. Its source contains a
+Android is not installable from a signed binary in the v0.4.0 release. Its source contains a
 source-only debug IME with package `cz.czechcore.app`, Czech QWERTZ input,
 candidate UI, `SuggestionSpan` underlines, undo, privacy exclusions, Java
 WordPiece, JNI, and local CTranslate2 inference. There is still no published APK,
@@ -117,10 +117,10 @@ The final application must:
 - display model license and non-commercial limitations;
 - expose storage usage and a safe model-removal action.
 
-The v0.3.3 desktop wheel SHA-256 is:
+The v0.4.0 desktop wheel SHA-256 is:
 
 ~~~text
-926c110b1a5743a766d55d440bdf883d5e6d9b754fd51ec3a964dcf8c392fcec
+fab1d6f9003c8b1d00b0eeaab6f71bc9d6f4bd92cded60df379db802e549ff93
 ~~~
 
 This hash documents the desktop release only. It is not an APK checksum.

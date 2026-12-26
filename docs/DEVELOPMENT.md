@@ -31,10 +31,24 @@ The core engine and CI import path do not require this optional binding.
 .venv\Scripts\python -m pip check
 ```
 
-Build:
+Rebuild the [Blood alignment module](../blood/README.md) when its source changes.
+The standard Python tests compare the bundled module with the reference alignment.
+
+Build a development wheel:
 
 ```powershell
 .venv\Scripts\python -m pip wheel . --no-deps --wheel-dir .reference\tmp\dist
+```
+
+For the reproducible v0.4.0 wheel, use Python 3.12.15 on Windows x64.
+The timestamp is the UTC release date. Keep the matching wheel digest in the
+installation guides and the repository metadata test.
+
+```powershell
+.venv\Scripts\python -m pip install build==1.6.1 setuptools==84.2.1 wheel==0.48.0
+$env:SOURCE_DATE_EPOCH = '1798243200'
+.venv\Scripts\python -m build --no-isolation --outdir .reference\dist
+Get-FileHash .reference\dist\*.whl
 ```
 
 GitHub CI intentionally excludes `model` tests because they require large

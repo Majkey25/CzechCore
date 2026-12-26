@@ -24,7 +24,7 @@
 </p>
 
 > [!IMPORTANT]
-> `v0.3.3` remains a research release. Review proposed edits before applying
+> `v0.4.0` remains a research release. Review proposed edits before applying
 > them. The proofread engine, structured edits, evaluation
 > pipeline, review-only local rewrite path, Android IME, and Windows TSF source
 > adapters are implemented. Native Android/Windows binaries remain unsigned and
@@ -35,6 +35,12 @@
 CzechCore reads a complete Czech sentence, proposes a corrected sentence, and
 returns the exact source ranges needed for underlines, suggestion menus, and
 explicit application. Text stays on the device after model assets are installed.
+
+The desktop wheel includes a [Blood alignment module](blood/README.md). It
+compares longer sentence pairs in WebAssembly and returns the ranges and cost
+of each correction. Wasmtime runs the module locally without host imports.
+Short sentences use Python. For longer pairs the engine waits until enough
+comparison work accumulates to justify loading Wasmtime.
 
 ```text
 Když přišel domů šel spát.  ->  Když přišel domů, šel spát.
