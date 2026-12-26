@@ -2,18 +2,21 @@
 
 ## Stability
 
-The `0.2.x` API is alpha. Public names are exported from `czechcore`; backend,
+The `0.4.x` API is alpha. Public names are exported from `czechcore`; backend,
 asset, and tokenizer modules are implementation details unless stated otherwise.
 
 ## Install and assets
 
 ```powershell
-python -m pip install czechcore-0.3.3-py3-none-any.whl
+python -m pip install czechcore-0.4.0-py3-none-any.whl
 czechcore download
 ```
 
 The wheel contains code only. `download` installs the pinned model assets into
 local caches. Inference does not download missing assets automatically.
+The [Blood alignment engine](../blood/README.md) runs offline through Wasmtime
+on eligible inputs. Python code-point offsets and safety decisions use the same
+contract on both execution paths.
 
 ## Python API
 

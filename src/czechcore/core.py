@@ -4,10 +4,11 @@ import re
 from collections import Counter
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
-from difflib import SequenceMatcher
 from enum import StrEnum
 from math import isfinite
 from unicodedata import category, normalize
+
+from czechcore._alignment import Alignment, align
 
 _QUOTATION_MARKS = '"„“\u201a\u2018«»'
 _URL_SCHEME = re.compile(r"(?<!\w)https?://", re.IGNORECASE)
@@ -111,15 +112,31 @@ def extract_edits(
     confidence: float,
     applied: bool,
 ) -> tuple[TextEdit, ...]:
+    return _build_edits(source, replacement, confidence, applied, align(source, replacement))
+
+
+def safe_edits(
+    source: str,
+    candidate: str,
+    confidence: float,
+    applied: bool,
+    max_changed_ratio: float,
+) -> tuple[TextEdit, ...] | None:
+    alignment = _safe_alignment(source, candidate, max_changed_ratio)
+    if alignment is None:
+        return None
+    return _build_edits(source, candidate, confidence, applied, alignment)
+
+
+def _build_edits(
+    source: str,
+    replacement: str,
+    confidence: float,
+    applied: bool,
+    alignment: Alignment,
+) -> tuple[TextEdit, ...]:
     edits: list[TextEdit] = []
-    for operation, start, end, replacement_start, replacement_end in SequenceMatcher(
-        None,
-        source,
-        replacement,
-        autojunk=False,
-    ).get_opcodes():
-        if operation == "equal":
-            continue
+    for start, end, replacement_start, replacement_end in alignment.spans:
         original = source[start:end]
         corrected = replacement[replacement_start:replacement_end]
         edits.append(
@@ -212,22 +229,18 @@ def candidate_preserves_literals(source: str, candidate: str, explicit: Sequence
 
 
 def candidate_is_safe(source: str, candidate: str, max_changed_ratio: float) -> bool:
+    return _safe_alignment(source, candidate, max_changed_ratio) is not None
+
+
+def _safe_alignment(source: str, candidate: str, max_changed_ratio: float) -> Alignment | None:
     if not 0.0 <= max_changed_ratio <= 1.0:
         raise ValueError("max_changed_ratio must be between 0 and 1")
     if not candidate_preserves_invariants(source, candidate):
-        return False
-
-    changed = sum(
-        max(source_end - source_start, candidate_end - candidate_start)
-        for operation, source_start, source_end, candidate_start, candidate_end in SequenceMatcher(
-            None,
-            source,
-            candidate,
-            autojunk=False,
-        ).get_opcodes()
-        if operation != "equal"
-    )
-    return changed / max(len(source), 1) <= max_changed_ratio
+        return None
+    alignment = align(source, candidate)
+    if alignment.changed / max(len(source), 1) > max_changed_ratio:
+        return None
+    return alignment
 
 
 def candidate_preserves_invariants(source: str, candidate: str) -> bool:

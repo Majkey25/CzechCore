@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import cast
 from unicodedata import category, normalize
 
+from czechcore._alignment import align
 from czechcore.core import candidate_is_safe
 
 _WORD = re.compile(r"(?u)[^\W\d_]+")
@@ -165,14 +166,16 @@ def extract_features(
     confidence: float,
     morphology: Morphology,
 ) -> tuple[float, ...]:
-    opcodes = SequenceMatcher(None, source, candidate, autojunk=False).get_opcodes()
-    changed = inserted = deleted = 0
-    for operation, i1, i2, j1, j2 in opcodes:
-        if operation == "equal":
-            continue
-        changed += max(i2 - i1, j2 - j1)
+    alignment = align(source, candidate)
+    inserted = deleted = previous_end = 0
+    opcode_count = len(alignment.spans)
+    for i1, i2, j1, j2 in alignment.spans:
+        # The original feature also counts unchanged runs between edits.
+        opcode_count += i1 > previous_end
+        previous_end = i2
         inserted += max(0, (j2 - j1) - (i2 - i1))
         deleted += max(0, (i2 - i1) - (j2 - j1))
+    opcode_count += previous_end < len(source)
     source_words = _WORD.findall(source)
     candidate_words = _WORD.findall(candidate)
     source_length = max(len(source), 1)
@@ -181,8 +184,8 @@ def extract_features(
         confidence,
         min(len(source) / 512, 1.0),
         len(candidate) / source_length,
-        changed / source_length,
-        min((len(opcodes) - 1) / 20, 1.0),
+        alignment.changed / source_length,
+        min((opcode_count - 1) / 20, 1.0),
         inserted / source_length,
         deleted / source_length,
         min(len(source_words) / 100, 1.0),

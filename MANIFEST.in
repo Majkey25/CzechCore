@@ -1,0 +1,5 @@
+include blood/*.blood
+include blood/README.md
+include blood/build.ps1
+include NOTICE.md
+include tools/benchmark_alignment.py

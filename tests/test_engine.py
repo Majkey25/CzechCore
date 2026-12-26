@@ -131,6 +131,21 @@ def test_autocorrect_applies_candidate_above_threshold() -> None:
     assert result.edits and all(edit.applied for edit in result.edits)
 
 
+def test_mixed_batch_keeps_safe_and_rejected_long_sentences_separate() -> None:
+    prefix = "O tom, že dnes bude krásně a že se každý z nás těší na náš další výlet, " * 2
+    source = prefix + "muži přišly domů."
+    unsafe = prefix + "https://example.cz/přišly"
+    engine = CzechCore(tokenizer=LineTokenizer(), backend=BatchBackend())
+    results = engine.correct_many(
+        (source, unsafe, "Muži přišly domů."), autocorrect=True, min_confidence=0.8
+    )
+    assert results[0].output_text == source.replace("přišly", "přišli")
+    assert results[0].edits[0].start == source.index("přišly") + 5
+    assert results[1].output_text == unsafe
+    assert results[1].warnings == (f"unsafe_candidate:0:{len(unsafe)}",)
+    assert results[2].output_text == "Muži přišli domů."
+
+
 def test_autocorrect_abstains_below_threshold_but_keeps_suggestion() -> None:
     result = _engine().correct("Muži přišly domů.", autocorrect=True, min_confidence=0.95)
 

@@ -6,7 +6,7 @@ CzechCore v0.3.2 supports 64-bit Windows with Python 3.12. The public wheel,
 all declared dependencies, pinned model assets, CLI, Python API, real model tests,
 and the 65-case benchmark are covered by the release process.
 
-The public v0.3.3 wheel below installs the research engine and CLI. The release
+The public v0.4.0 wheel below installs the research engine and CLI. The release
 source also contains a native x64/x86 TSF typing service, shared CTranslate2
 broker, settings GUI, and UAC-aware source installer payload. Unsigned native
 binaries are not distributed as production artifacts. Reproducible instructions:
@@ -47,8 +47,8 @@ removed later without changing system Python.
 ## 3. Download and verify the release wheel
 
 ~~~powershell
-$wheel = "czechcore-0.3.3-py3-none-any.whl"
-$url = "https://github.com/Majkey25/CzechCore/releases/download/v0.3.3/$wheel"
+$wheel = "czechcore-0.4.0-py3-none-any.whl"
+$url = "https://github.com/Majkey25/CzechCore/releases/download/v0.4.0/$wheel"
 Invoke-WebRequest -Uri $url -OutFile $wheel
 (Get-FileHash -Algorithm SHA256 $wheel).Hash.ToLowerInvariant()
 ~~~
@@ -56,7 +56,7 @@ Invoke-WebRequest -Uri $url -OutFile $wheel
 Required output:
 
 ~~~text
-926c110b1a5743a766d55d440bdf883d5e6d9b754fd51ec3a964dcf8c392fcec
+538057656bebdce2c421758484215eef97da8902f546b8f72fbddae4a67f595c
 ~~~
 
 Stop if the hash differs.
@@ -66,7 +66,7 @@ Stop if the hash differs.
 ~~~powershell
 py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install --upgrade pip
-.venv\Scripts\python -m pip install .\czechcore-0.3.3-py3-none-any.whl
+.venv\Scripts\python -m pip install .\czechcore-0.4.0-py3-none-any.whl
 .venv\Scripts\python -m pip check
 .venv\Scripts\czechcore --version
 ~~~
@@ -75,7 +75,7 @@ Expected final lines:
 
 ~~~text
 No broken requirements found.
-czechcore 0.3.3
+czechcore 0.4.0
 ~~~
 
 Always call the executable inside .venv. Activation is optional. If preferred:

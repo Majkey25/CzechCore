@@ -123,8 +123,9 @@ Model/data files are not part of the MIT-licensed wheel.
 - Model and UDPipe load once per `CzechCore` instance.
 - Inference is synchronous and CPU by default.
 - Four beams trade latency for candidate quality.
-- Each accepted sentence uses `SequenceMatcher`; sentence sizes are bounded by the
-  model position limit.
+- The engine aligns a candidate once for both the change limit and displayed edits.
+  A [Blood module](../blood/README.md) handles longer pairs in an isolated
+  Wasmtime instance per thread. The Python reference covers the other inputs.
 - `correct_many` batches generation and unchanged-candidate scoring while
   preserving one result per input.
 

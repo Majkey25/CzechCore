@@ -6,6 +6,16 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
+### Changed
+
+- The desktop Python engine and character-level research metrics use a packaged
+  Blood WebAssembly module for longer sentence pairs. Wasmtime runs it locally.
+  Short inputs and unsupported runtimes use the Python reference algorithm.
+- An accepted edit now reuses the alignment that passed the safety threshold.
+  Unicode offsets, protected text, scoring policy and model weights are unchanged.
+
 ## [0.3.3] - 2026-12-13
 
 ### Changed
@@ -183,7 +193,8 @@ All notable changes are documented here. The format follows
 - Android, Windows, ONNX/INT8, paragraph context, and personalization are not part
   of `v0.1.0`.
 
-[Unreleased]: https://github.com/Majkey25/CzechCore/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/Majkey25/CzechCore/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Majkey25/CzechCore/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/Majkey25/CzechCore/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/Majkey25/CzechCore/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/Majkey25/CzechCore/compare/v0.3.0...v0.3.1
