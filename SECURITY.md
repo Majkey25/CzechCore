@@ -36,7 +36,10 @@ and include:
 - Model and tokenizer files are untrusted external inputs until those checks pass.
 - The desktop alignment module has no host imports. Its per-thread memory is reused,
   so the input text in it is overwritten with zeros after every call, including
-  failed calls. Other copies in process memory are not erased.
+  failed calls. The module clears its character lookup and match tables before
+  a normal return. After a trap the instance is discarded without clearing those
+  tables. The positions, sizes and cost of changes stay in the reused memory.
+  Python strings, the encoded buffer, registers and native stacks are not erased.
 - Python correction accepts at most 1,000,000 characters per document and runs
   neural inference in batches of at most 16 sentences. Sentences exceeding 16,384
   characters or the model token limit stay unchanged with a warning; token limits

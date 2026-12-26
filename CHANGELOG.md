@@ -14,7 +14,10 @@ All notable changes are documented here. The format follows
   Blood WebAssembly module for longer sentence pairs. Wasmtime runs it locally.
   The engine defers loading until enough comparison work accumulates. Short
   inputs and unsupported runtimes use the Python reference algorithm. The input
-  text is cleared from the module's reused memory after every call.
+  text is cleared from the module's reused memory after every call. The module also
+  clears its character lookup and match tables before a normal return. After a trap
+  the instance is discarded. Change positions, sizes and cost are not cleared.
+  Without `ctypes`, the engine stays on the Python algorithm.
 - An accepted edit now reuses the alignment that passed the safety threshold.
   Unicode offsets, protected text, scoring policy and model weights are unchanged.
 

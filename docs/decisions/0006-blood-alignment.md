@@ -14,6 +14,10 @@ Each thread starts in Python and pays that cost only after its eligible pairs
 accumulate 4,194,304 matching positions. Keep short inputs in Python and retain
 `SequenceMatcher` as a reference and recovery path.
 
+Each thread reuses its module memory. Python clears the input there, and the
+module clears its own lookup and match tables, because only the module knows
+where they are. Change positions and sizes remain. A trap discards the instance.
+
 Keep the model, literal guards, classification, public API and native editor
 adapters unchanged. Compare exact ranges and costs to the Python reference,
 including ties, combining characters, emoji and repeated characters.

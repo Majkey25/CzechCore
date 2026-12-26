@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ctypes
 import struct
 import threading
 from collections import Counter
@@ -81,6 +80,9 @@ class _Kernel:
         self.out = self.start + 8 * _LIMIT
 
     def align(self, source: str, target: str) -> Alignment:
+        # Wasmtime needs ctypes. The Python fallback must work without it.
+        import ctypes
+
         # A fixed-width encoding keeps Python indices even for astral characters.
         data = (source + target).encode("utf-32-le", "surrogatepass")
         # Bound the raw clear even if a future caller bypasses blood_alignment.
@@ -101,6 +103,8 @@ class _Kernel:
             )
         finally:
             # The thread keeps this memory, so do not leave typed text in it.
+            # On a normal return the module has cleared its own lookup tables.
+            # After a trap, blood_alignment discards the whole instance.
             # The call may have moved the memory. Look up the address again.
             base = ctypes.addressof(self.memory.data_ptr(self.store).contents)
             ctypes.memset(base + self.start, 0, len(data))

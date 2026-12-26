@@ -22,8 +22,17 @@ spans and the reported cost before accepting the result. It still checks
 protected literals and quotation boundaries before alignment.
 
 A thread keeps its linear memory between calls. The Python side overwrites the
-input text there with zeros after every call, including calls that fail. This
-does not erase other copies, such as Python strings and the encoded buffer.
+input text there with zeros after every call, including calls that fail.
+The module clears three tables before it frees them: `heads` and `links`, which
+index candidate positions by the low byte of each character, and `runs`, which
+shows which characters were equal. The volatile writes stay in optimized builds.
+The change ranges, their cost and the spans still to compare are not cleared.
+They hold positions and sizes, not character values.
+
+A trap skips the clearing of the tables. The Python side then drops the whole
+instance and the thread stays in Python. Nothing here erases Python strings, the
+encoded buffer, registers or native stacks.
+
 A module whose exports have the wrong type or signature is rejected, and the
 thread stays in Python.
 

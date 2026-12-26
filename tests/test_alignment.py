@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import random
 import struct
+import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from difflib import SequenceMatcher
 
@@ -175,6 +177,64 @@ def test_input_is_cleared_from_cached_memory(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(wasmtime.Memory, "write", traced_write)
     with ThreadPoolExecutor(max_workers=1) as pool:
         pool.submit(check).result()
+
+
+@pytest.mark.parametrize("edit_at", [157, 100], ids=["append", "insert"])
+def test_cached_memory_does_not_depend_on_the_text(
+    monkeypatch: pytest.MonkeyPatch, edit_at: int
+) -> None:
+    """Freed index tables once revealed the low byte and repeats of every character."""
+
+    write = wasmtime.Memory.write
+    buffers: list[tuple[wasmtime.Memory, wasmtime.Store]] = []
+
+    def traced_write(
+        memory: wasmtime.Memory, store: wasmtime.Store, value: bytes, start: int
+    ) -> int:
+        buffers.append((memory, store))
+        return write(memory, store, value, start)
+
+    def compare(text: str) -> bytes:
+        target = text[:edit_at] + "#" + text[edit_at:]
+        expected = (1, [(edit_at, edit_at, edit_at, edit_at + 1)])
+        assert _alignment.blood_alignment(text, target) == expected
+        memory, store = buffers[-1]
+        return bytes(memory.read(store, 0, None))
+
+    def memory_after(text: str) -> bytes:
+        # A new thread starts with a new module instance.
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(compare, text).result()
+
+    monkeypatch.setattr(wasmtime.Memory, "write", traced_write)
+
+    czech = ("Příliš žluťoučký kůň úpěl ďábelské ódy, když přijel vlak. " * 3)[:157]
+    ascii_text = ("The quick brown fox jumps over a lazy dog near the old mill. " * 3)[:157]
+    # The same edit in different texts must leave the same bytes. A plain bool
+    # keeps pytest from printing a diff of the whole memory.
+    same = memory_after(czech) == memory_after(ascii_text)
+    assert same
+
+
+def test_python_fallback_works_without_ctypes() -> None:
+    script = """
+import sys
+sys.modules["_ctypes"] = None
+from czechcore import _alignment
+_alignment._local.remaining_matches = 0
+text = "Krásná slova " * 12
+n = len(text)
+assert _alignment.align(text, text + "!") == (1, [(n, n, n, n + 1)])
+assert _alignment._local.disabled
+"""
+    completed = subprocess.run(
+        [sys.executable, "-X", "utf8", "-c", script],
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert completed.returncode == 0, completed.stderr
 
 
 # This stand-in reports that the first character changed, in the format of the
