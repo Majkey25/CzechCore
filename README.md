@@ -39,7 +39,8 @@ explicit application. Text stays on the device after model assets are installed.
 The desktop wheel includes a [Blood alignment module](blood/README.md). It
 compares longer sentence pairs in WebAssembly and returns the ranges and cost
 of each correction. Wasmtime runs the module locally without host imports.
-Short sentences use Python to avoid the cost of crossing the runtime boundary.
+Short sentences use Python. For longer pairs the engine waits until enough
+comparison work accumulates to justify loading Wasmtime.
 
 ```text
 Když přišel domů šel spát.  ->  Když přišel domů, šel spát.

@@ -1,4 +1,4 @@
-"""Compare warm alignment costs, including Wasm marshalling and output checks."""
+"""Compare one-off and warm alignment costs, including copies and output checks."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from difflib import SequenceMatcher
 from statistics import median
 from time import perf_counter
 
-from czechcore._alignment import Alignment, blood_alignment
+from czechcore._alignment import Alignment, align, blood_alignment
 
 
 def _reference(source: str, target: str) -> Alignment:
@@ -26,21 +26,33 @@ def _measure(fn: Callable[[str, str], Alignment | None], source: str, target: st
 
 def main() -> None:
     sample = "Když přišel domů, děkoval panu učiteli za významnou pomoc a podporu při učení. "
-    print("characters | Python median (us) | Blood median (us)")
+    source = (sample * 2)[:128]
+    target = source[:64] + "ž" + source[64:]
+    print("First call, 128 characters (us)")
+    modes = (("Python", _reference), ("automatic", align), ("forced Blood", blood_alignment))
+    for label, fn in modes:
+        print(f"{label:13} {_measure(fn, source, target, 1):10.1f}")
+    print("Warm calls (us)")
+    print("characters | Python median | Blood median | automatic median")
     for size in (32, 64, 96, 128, 256, 512, 1024):
         source = (sample * 16)[:size]
         target = source[: size // 2] + "ž" + source[size // 2 :]
-        if blood_alignment(source, target) != _reference(source, target):
+        expected = _reference(source, target)
+        if blood_alignment(source, target) != expected or align(source, target) != expected:
             raise RuntimeError("Alignment did not match the reference")
         n = max(1, 2000 // size)
         reference: list[float] = []
         blood: list[float] = []
-        runs = [(_reference, reference), (blood_alignment, blood)]
+        automatic: list[float] = []
+        runs = [(_reference, reference), (blood_alignment, blood), (align, automatic)]
         for _ in range(9):
             for fn, timings in runs:
                 timings.append(_measure(fn, source, target, n))
-            runs.reverse()
-        print(f"{size:10} | {median(reference):18.1f} | {median(blood):17.1f}")
+            runs.append(runs.pop(0))
+        print(
+            f"{size:10} | {median(reference):13.1f} | {median(blood):12.1f} |"
+            f" {median(automatic):16.1f}"
+        )
 
 
 if __name__ == "__main__":

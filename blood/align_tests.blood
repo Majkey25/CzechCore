@@ -20,3 +20,24 @@ test "collision in the position index does not match distinct code points" {
     let short: [u32; 4] = [0; 4]
     assert align_changes(a, b, mut short) == 0
 }
+
+// Each scalar is distinct, outside the BMP and in the same index bucket.
+// Swapping neighbors leaves two equal-length matches between unchanged runs.
+test "a tied transposition keeps the earliest source scalar" (seed: u64, mut t: std.Tape) {
+    let a: [u32; 8] = [0; 8]
+    let b: [u32; 8] = [0; 8]
+    let low = t.pick(256)
+    for i in 0..8 {
+        a[i] = (65_536 + 256 * i + low).to_u32()
+        b[i] = a[i]
+    }
+    let p = t.pick(7)
+    b[p] = a[p + 1]
+    b[p + 1] = a[p]
+    let out: [u32; 9] = [0; 9]
+    assert align_changes(a, b, mut out) == 9
+    let i = p.to_u32()
+    assert out[0] == 2
+    assert out[1] == i && out[2] == i && out[3] == i && out[4] == i + 1
+    assert out[5] == i + 1 && out[6] == i + 2 && out[7] == i + 2 && out[8] == i + 2
+}

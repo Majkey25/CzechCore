@@ -6,8 +6,15 @@ where each string contains 96 to 16,384 Unicode code points. Shorter inputs
 avoid the cost of the Wasm call. Oversized pairs, missing runtimes, traps
 and invalid output use Python's `SequenceMatcher` with `autojunk=False`.
 
-The first eligible call compiles the bundled module. Each thread has a separate
-store with an 8 MiB linear memory limit. The module has no imports. It sees
+Each thread starts in Python. For eligible pairs it counts the matching
+positions that the first pass of `SequenceMatcher` would visit. For example,
+two occurrences of `ř` on one side and three on the other contribute six.
+At 2,097,152 cumulative matches the thread switches to Blood. This keeps
+one-off checks and sparse comparisons from paying for runtime initialization.
+Once the thread has a kernel, it skips the counting step.
+
+The compiled module is shared. Each thread has a separate store with an
+8 MiB linear memory limit. The module has no imports. It sees
 only the supplied text buffers. The Python side checks ranges, unchanged
 spans and the reported cost before accepting the result. It still checks
 protected literals and quotation boundaries before alignment.
@@ -33,6 +40,11 @@ fresh release build with the shipped bytes. Omit `-Check` to update the module
 after editing its source. Commit both source and output. CI rebuilds them
 when the module changes.
 
+The `Bucket` refinement lets the compiler check the index range. The kernel
+has no host effects. Its only output is the caller's buffer and a word count.
+For a longer sweep of transposed Unicode scalars with colliding bucket
+indices, run `blood test --engine vm --fuzz 128` from this directory.
+
 ## Verify behavior and measure cost
 
 Use the project's Python development environment.
@@ -42,8 +54,10 @@ python -m pytest tests/test_alignment.py tests/test_engine.py tests/test_researc
 python -m tools.benchmark_alignment
 ```
 
-The benchmark compares exact ranges and costs before timing nine alternating
-batches per size. It includes the Python-to-Wasm copies and output validation.
-It excludes the one-time load, tokenization, model inference and editor work.
+The benchmark times a single correction first in Python, then with automatic
+dispatch, then with a forced Wasm import and compilation. It compares exact
+ranges and costs before timing nine warm batches per size in rotating order.
+The measurements include Python-to-Wasm copies and output validation.
+They exclude interpreter startup, tokenization, model inference and editor work.
 The synthetic repeated sentence with one insertion illustrates the crossover
 on this workload. The crossover varies with hardware and text.

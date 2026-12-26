@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import struct
 import threading
+from collections import Counter
 from difflib import SequenceMatcher
 from functools import cache
 from pathlib import Path
@@ -21,6 +22,9 @@ class Alignment(NamedTuple):
 
 
 _LIMIT = 16_384
+# An initial Wasmtime import can cost as much as comparing millions of
+# matching positions in Python. Avoid it for a one-off check.
+_COLD_MATCHES = 1 << 21
 # Each gap except the first follows at least one matched character.
 _OUTPUT_WORDS = 1 + 4 * (_LIMIT + 1)
 _MEMORY_LIMIT = 8 * 1024 * 1024
@@ -92,6 +96,7 @@ class _Kernel:
 class _Local(threading.local):
     kernel: _Kernel | None = None
     disabled: bool = False
+    remaining_matches: int = _COLD_MATCHES
 
 
 # Stores and linear memory belong to one thread. Only compiled code is shared.
@@ -116,11 +121,24 @@ def blood_alignment(source: str, target: str) -> Alignment | None:
         return None
 
 
+def _use_blood(source: str, target: str) -> bool:
+    if min(len(source), len(target)) < 96 or max(len(source), len(target)) > _LIMIT:
+        return False
+    if _local.disabled:
+        return False
+    if _local.kernel is None and _local.remaining_matches > 0:
+        # Count positions SequenceMatcher visits in its first pass. Length
+        # alone overestimates work for long inputs with few common symbols.
+        counts = Counter(source)
+        _local.remaining_matches -= sum(n * counts[c] for c, n in Counter(target).items())
+        return _local.remaining_matches <= 0
+    return True
+
+
 def align(source: str, target: str) -> Alignment:
     if source == target:
         return Alignment(0, [])
-    # Crossing the Wasm boundary costs more than comparing very short sentences.
-    if min(len(source), len(target)) >= 96:
+    if _use_blood(source, target):
         result = blood_alignment(source, target)
         if result is not None:
             return result

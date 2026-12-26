@@ -9,7 +9,7 @@ import pytest
 import wasmtime
 
 from czechcore import _alignment
-from czechcore.core import apply_edits, candidate_is_safe, extract_edits
+from czechcore.core import apply_edits, candidate_is_safe, extract_edits, safe_edits
 
 
 def _check(source: str, target: str) -> None:
@@ -52,12 +52,44 @@ def test_parallel_requests_do_not_share_scratch_buffers() -> None:
             future.result()
 
 
+def test_cold_and_warm_dispatch_keep_the_same_ranges(monkeypatch: pytest.MonkeyPatch) -> None:
+    called: list[int] = []
+    compare = _alignment.blood_alignment
+
+    def traced(source: str, target: str) -> _alignment.Alignment | None:
+        called.append(len(source))
+        return compare(source, target)
+
+    monkeypatch.setattr(_alignment, "blood_alignment", traced)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        # A long sparse input should not pay the runtime import by itself.
+        unique = "".join(chr(0x10000 + i) for i in range(4096))
+        assert pool.submit(_alignment.align, unique, unique + "!").result().changed == 1
+        # Each pair contributes 256**2 matching positions to the initial scan.
+        source = "ř" * 256
+        target = source + "!"
+        for _ in range(31):
+            assert pool.submit(_alignment.align, source, target).result() == (
+                1,
+                [(256, 256, 256, 257)],
+            )
+        assert not called
+        for size in (256, 95, 96):
+            text = source[:size]
+            assert pool.submit(_alignment.align, text, text + "!").result() == (
+                1,
+                [(size, size, size, size + 1)],
+            )
+        assert called == [256, 96]
+
+
 def test_blood_keeps_threshold_and_original_unicode_offsets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def unexpected_fallback(*args: object, **kwargs: object) -> None:
         pytest.fail("the production path did not use Blood")
 
+    assert _alignment.blood_alignment("a", "b") is not None
     monkeypatch.setattr(_alignment, "SequenceMatcher", unexpected_fallback)
     prefix = "Ahoj 🙂, jak se máš? " * 12
     source = prefix + "Šli domu."
@@ -71,10 +103,25 @@ def test_blood_keeps_threshold_and_original_unicode_offsets(
     assert not candidate_is_safe(prefix + "run.sh", prefix + "run. sh", 1)
 
 
+def test_repeated_text_preserves_the_reference_rejection_boundary() -> None:
+    sentence = "Když přišel domů, děkoval panu učiteli za významnou pomoc a podporu při učení. "
+    source = (sentence * 4)[:256]
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        # Moving the insertion left by one changes which repeated block wins.
+        for offset, expected_cost in ((127, 159), (128, 1)):
+            target = source[:offset] + "ž" + source[offset:]
+            cold = pool.submit(safe_edits, source, target, 1.0, False, 0.35).result()
+            _check(source, target)
+            assert _alignment.align(source, target).changed == expected_cost
+            assert safe_edits(source, target, 1.0, False, 0.35) == cold
+            assert (cold is None) == (expected_cost == 159)
+
+
 def test_missing_runtime_keeps_reference_safety(monkeypatch: pytest.MonkeyPatch) -> None:
     def unavailable(*args: object) -> None:
         return None
 
+    assert _alignment.blood_alignment("a", "b") is not None
     monkeypatch.setattr(_alignment, "blood_alignment", unavailable)
     source = "Žluťoučký kůň pěl." * 12
     target = source.replace("kůň", "kůn")
@@ -90,8 +137,9 @@ def test_forged_change_cost_cannot_lower_the_threshold(monkeypatch: pytest.Monke
         n = len(source)
         return bytearray(struct.pack("<5I", 0, n, n, n, n + 1))
 
-    monkeypatch.setattr(wasmtime.Memory, "read", corrupted_read)
     with ThreadPoolExecutor(max_workers=1) as pool:
+        assert pool.submit(_alignment.blood_alignment, source, target).result() is not None
+        monkeypatch.setattr(wasmtime.Memory, "read", corrupted_read)
         assert not pool.submit(candidate_is_safe, source, target, 0.0).result()
         assert pool.submit(_alignment.blood_alignment, source, target).result() is None
 

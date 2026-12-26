@@ -1,5 +1,9 @@
 namespace align
 
+priv type Bucket = u64 where self < 256
+
+priv fn bucket(code: u32) -> Bucket { code.to_u64() % 256 }
+
 @derive(Copy)
 priv struct Span { a: u64, end_a: u64, b: u64, end_b: u64 }
 
@@ -18,13 +22,13 @@ priv fn longest(source: [u32], candidate: [u32], span: Span) -> Block {
     let links = Vec.filled<u64>(span.end_b - span.b + 1, 0)
     let runs = Vec.filled<Run>(links.len(), Run { row: 0, size: 0 })
     for j in span.b..span.end_b {
-        let bucket = candidate[j].to_u64() % 256
+        let key = bucket(candidate[j])
         let slot = j - span.b + 1
-        links[slot] = heads[bucket]
-        heads[bucket] = slot
+        links[slot] = heads[key]
+        heads[key] = slot
     }
     for i in span.a..span.end_a {
-        let slot = heads[source[i].to_u64() % 256]
+        let slot = heads[bucket(source[i])]
         while slot != 0 {
             let j = span.b + slot - 1
             if source[i] == candidate[j] {

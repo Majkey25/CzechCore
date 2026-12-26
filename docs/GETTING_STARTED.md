@@ -57,7 +57,7 @@ czechcore-0.4.0-py3-none-any.whl
 Expected SHA-256:
 
 ~~~text
-538057656bebdce2c421758484215eef97da8902f546b8f72fbddae4a67f595c
+27dce061d042ba7d1a749793511670d29326671b6efadd78693dde7f660eadf2
 ~~~
 
 Do not install a wheel with a different hash unless a different published release

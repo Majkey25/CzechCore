@@ -34,7 +34,7 @@ def test_documentation_index_targets_exist() -> None:
 def test_device_setup_guides_are_versioned_and_linked() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     version = project["version"]
-    expected_hash = "538057656bebdce2c421758484215eef97da8902f546b8f72fbddae4a67f595c"
+    expected_hash = "27dce061d042ba7d1a749793511670d29326671b6efadd78693dde7f660eadf2"
     guide_paths = (
         ROOT / "docs" / "GETTING_STARTED.md",
         ROOT / "docs" / "setup" / "WINDOWS.md",
