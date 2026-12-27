@@ -73,6 +73,11 @@ def test_platform_smoke_uses_real_model_on_all_desktop_runners() -> None:
 
     for runner in ("windows-latest", "macos-latest", "ubuntu-latest"):
         assert runner in workflow
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    version = project["version"]
+    assert f"gh release download v{version} " in workflow
+    assert f'--pattern "czechcore-{version}-py3-none-any.whl"' in workflow
+    assert f'install ".release/czechcore-{version}-py3-none-any.whl"' in workflow
     assert "python -m venv" in workflow
     assert "czechcore download" in workflow
     assert "-m model" in workflow
