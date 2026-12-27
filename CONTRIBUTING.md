@@ -53,6 +53,9 @@ selection, tokenization, confidence, edit extraction, or safety policy.
 
 ### Benchmark cases
 
+The benchmark skips blank lines and uses the original file line numbers in failure reports.
+Unicode separators inside JSON strings stay part of the sentence.
+
 Each JSONL line has three required string fields:
 
 ```json
