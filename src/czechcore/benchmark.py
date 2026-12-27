@@ -18,6 +18,7 @@ class BenchmarkCase:
     source: str
     reference: str
     category: str
+    source_line: int | None = None
 
     def __post_init__(self) -> None:
         if not self.source or not self.reference or not self.category:
@@ -95,28 +96,29 @@ def evaluate_pairs(pairs: Iterable[tuple[str, str, str]]) -> BenchmarkMetrics:
 
 def load_cases(path: Path) -> tuple[BenchmarkCase, ...]:
     cases: list[BenchmarkCase] = []
-    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-        if not line.strip():
-            continue
-        try:
-            loaded = json.loads(line)
-        except json.JSONDecodeError as error:
-            raise ValueError(f"invalid benchmark JSON on line {line_number}") from error
-        if not isinstance(loaded, dict):
-            raise ValueError(f"invalid benchmark object on line {line_number}")
-        raw = cast(dict[str, str | None], loaded)
-        source, reference, category = (
-            raw.get("source"),
-            raw.get("reference"),
-            raw.get("category"),
-        )
-        if not isinstance(source, str) or not source:
-            raise ValueError(f"invalid benchmark fields on line {line_number}")
-        if not isinstance(reference, str) or not reference:
-            raise ValueError(f"invalid benchmark fields on line {line_number}")
-        if not isinstance(category, str) or not category:
-            raise ValueError(f"invalid benchmark fields on line {line_number}")
-        cases.append(BenchmarkCase(source, reference, category))
+    with path.open(encoding="utf-8") as stream:
+        for line_number, line in enumerate(stream, start=1):
+            if not line.strip():
+                continue
+            try:
+                loaded = json.loads(line)
+            except json.JSONDecodeError as error:
+                raise ValueError(f"invalid benchmark JSON on line {line_number}") from error
+            if not isinstance(loaded, dict):
+                raise ValueError(f"invalid benchmark object on line {line_number}")
+            raw = cast(dict[str, str | None], loaded)
+            source, reference, category = (
+                raw.get("source"),
+                raw.get("reference"),
+                raw.get("category"),
+            )
+            if not isinstance(source, str) or not source:
+                raise ValueError(f"invalid benchmark fields on line {line_number}")
+            if not isinstance(reference, str) or not reference:
+                raise ValueError(f"invalid benchmark fields on line {line_number}")
+            if not isinstance(category, str) or not category:
+                raise ValueError(f"invalid benchmark fields on line {line_number}")
+            cases.append(BenchmarkCase(source, reference, category, source_line=line_number))
     if not cases:
         raise ValueError("benchmark file contains no cases")
     return tuple(cases)
@@ -158,7 +160,7 @@ def run_benchmark_details(
     )
     failures = tuple(
         BenchmarkFailure(
-            line,
+            case.source_line if case.source_line is not None else line,
             case.category,
             source,
             reference,
