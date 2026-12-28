@@ -6,6 +6,13 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-28
+
+### Changed
+
+- Apply corrections in one pass over the document. When autocorrect accepts
+  every suggestion, the engine reuses the checked text for its output.
+
 ## [0.4.1] - 2026-12-27
 
 ### Fixed
@@ -205,7 +212,8 @@ All notable changes are documented here. The format follows
 - Android, Windows, ONNX/INT8, paragraph context, and personalization are not part
   of `v0.1.0`.
 
-[Unreleased]: https://github.com/Majkey25/CzechCore/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/Majkey25/CzechCore/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/Majkey25/CzechCore/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Majkey25/CzechCore/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Majkey25/CzechCore/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/Majkey25/CzechCore/compare/v0.3.2...v0.3.3

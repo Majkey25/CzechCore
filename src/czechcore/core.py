@@ -5,6 +5,7 @@ from collections import Counter
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
+from io import StringIO
 from math import isfinite
 from unicodedata import category, normalize
 
@@ -154,6 +155,9 @@ def _build_edits(
 
 
 def apply_edits(text: str, edits: Sequence[TextEdit]) -> str:
+    if not edits:
+        return text
+    output = StringIO()
     previous_end = 0
     for edit in edits:
         if edit.end > len(text):
@@ -162,12 +166,11 @@ def apply_edits(text: str, edits: Sequence[TextEdit]) -> str:
             raise ValueError("edits overlap or are out of order")
         if text[edit.start : edit.end] != edit.source:
             raise ValueError("edit source text does not match input")
+        output.write(text[previous_end : edit.start])
+        output.write(edit.replacement)
         previous_end = edit.end
-
-    output = text
-    for edit in reversed(edits):
-        output = output[: edit.start] + edit.replacement + output[edit.end :]
-    return output
+    output.write(text[previous_end:])
+    return output.getvalue()
 
 
 def _url_literals(text: str) -> Iterator[tuple[int, int, str]]:

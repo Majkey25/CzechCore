@@ -131,6 +131,16 @@ def test_autocorrect_applies_candidate_above_threshold() -> None:
     assert result.edits and all(edit.applied for edit in result.edits)
 
 
+def test_autocorrect_applies_only_edits_above_threshold_in_one_document() -> None:
+    engine = CzechCore(tokenizer=LineTokenizer(), backend=BatchBackend())
+    source = "To je je vážný problém.\r\nMuži přišly domů."
+
+    result = engine.correct(source, autocorrect=True, min_confidence=0.93)
+
+    assert result.suggested_text == "To je vážný problém.\r\nMuži přišli domů."
+    assert result.output_text == "To je vážný problém.\r\nMuži přišly domů."
+
+
 def test_mixed_batch_keeps_safe_and_rejected_long_sentences_separate() -> None:
     prefix = "O tom, že dnes bude krásně a že se každý z nás těší na náš další výlet, " * 2
     source = prefix + "muži přišly domů."
