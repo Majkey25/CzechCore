@@ -228,6 +228,8 @@ class CzechCore:
                 (),
                 (*warnings, f"unsafe_document:0:{len(text)}"),
             )
-        applied_edits = tuple(edit for edit in all_edits if edit.applied)
-        output_text = apply_edits(text, applied_edits)
+        if all(edit.applied for edit in all_edits):
+            output_text = suggested_text
+        else:
+            output_text = apply_edits(text, tuple(edit for edit in all_edits if edit.applied))
         return CorrectionResult(text, suggested_text, output_text, all_edits, tuple(warnings))
