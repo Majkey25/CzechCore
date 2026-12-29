@@ -34,7 +34,7 @@ def test_documentation_index_targets_exist() -> None:
 def test_device_setup_guides_are_versioned_and_linked() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     version = project["version"]
-    expected_hash = "926c110b1a5743a766d55d440bdf883d5e6d9b754fd51ec3a964dcf8c392fcec"
+    expected_hash = "8b4d5fc30ce2922c8c2dd0e0cb30e90328b048594cdfe351b2296d1f3dc0ee2a"
     guide_paths = (
         ROOT / "docs" / "GETTING_STARTED.md",
         ROOT / "docs" / "setup" / "WINDOWS.md",
@@ -73,6 +73,11 @@ def test_platform_smoke_uses_real_model_on_all_desktop_runners() -> None:
 
     for runner in ("windows-latest", "macos-latest", "ubuntu-latest"):
         assert runner in workflow
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    version = project["version"]
+    assert f"gh release download v{version} " in workflow
+    assert f'--pattern "czechcore-{version}-py3-none-any.whl"' in workflow
+    assert f'install ".release/czechcore-{version}-py3-none-any.whl"' in workflow
     assert "python -m venv" in workflow
     assert "czechcore download" in workflow
     assert "-m model" in workflow

@@ -76,6 +76,20 @@ def test_apply_edits_accepts_insertion_at_input_end() -> None:
     assert apply_edits("a", (edit,)) == "a,"
 
 
+def test_apply_edits_keeps_original_offsets_and_insertion_order() -> None:
+    edits = (
+        TextEdit(4, 6, "ka", "", CorrectionKind.GRAMMAR, 0.9, True),
+        TextEdit(6, 6, "", " má", CorrectionKind.GRAMMAR, 0.9, True),
+        TextEdit(6, 6, "", " dva", CorrectionKind.GRAMMAR, 0.9, True),
+        TextEdit(9, 10, "a", "y", CorrectionKind.GRAMMAR, 0.9, True),
+        TextEdit(10, 10, "", ".", CorrectionKind.PUNCTUATION, 0.9, True),
+    )
+
+    assert apply_edits("Dneska psa", edits) == "Dnes má dva psy."
+    with pytest.raises(ValueError, match="overlap"):
+        apply_edits("Dneska psa", (*edits, edits[0]))
+
+
 @pytest.mark.parametrize("confidence", [-0.01, 1.01])
 def test_edit_rejects_invalid_confidence(confidence: float) -> None:
     with pytest.raises(ValueError, match="confidence"):

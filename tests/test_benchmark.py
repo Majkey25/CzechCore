@@ -57,6 +57,18 @@ def test_load_cases_validates_jsonl_boundary(tmp_path: Path) -> None:
     assert cases[0].category == "agreement"
 
 
+def test_load_cases_preserves_unicode_separators_and_source_lines(tmp_path: Path) -> None:
+    path = tmp_path / "cases.jsonl"
+    source = "První\u2028druhá\u2029třetí\u0085věta."
+    row = json.dumps({"source": source, "reference": source, "category": "ok"}, ensure_ascii=False)
+    path.write_text(f"\n{row}\n\n{row}\n", encoding="utf-8")
+
+    cases = load_cases(path)
+    assert [case.source for case in cases] == [source, source]
+    _, failures = run_benchmark_details(cases, WrongEngine())
+    assert [failure.line for failure in failures] == [2, 4]
+
+
 def test_load_cases_rejects_missing_string_field(tmp_path: Path) -> None:
     path = tmp_path / "cases.jsonl"
     path.write_text('{"source": "text", "reference": null}\n', encoding="utf-8")

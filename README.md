@@ -24,7 +24,7 @@
 </p>
 
 > [!IMPORTANT]
-> `v0.3.3` remains a research release. Review proposed edits before applying
+> `v0.4.3` remains a research release. Review proposed edits before applying
 > them. The proofread engine, structured edits, evaluation
 > pipeline, review-only local rewrite path, Android IME, and Windows TSF source
 > adapters are implemented. Native Android/Windows binaries remain unsigned and
@@ -35,6 +35,12 @@
 CzechCore reads a complete Czech sentence, proposes a corrected sentence, and
 returns the exact source ranges needed for underlines, suggestion menus, and
 explicit application. Text stays on the device after model assets are installed.
+
+The desktop wheel includes a [Blood alignment module](blood/README.md). It
+compares longer sentence pairs in WebAssembly and returns the ranges and cost
+of each correction. Wasmtime runs the module locally without host imports.
+Short sentences use Python. For longer pairs the engine waits until enough
+comparison work accumulates to justify loading Wasmtime.
 
 ```text
 Když přišel domů šel spát.  ->  Když přišel domů, šel spát.
@@ -90,6 +96,22 @@ cut by its 480-unit sentence limit.
 
 Broad rewrite is intentionally separate from proofread. A fluent LLM sentence
 can still alter a name, number, negation, modality, or claim.
+
+## Choosing an edit contract
+
+If your editor needs to underline individual changes, keep the exact original string alongside the result. Each edit points into that string. Applying an earlier edit can move a later offset.
+
+```mermaid
+flowchart TD
+    Text["Original text"] --> Need{"Need original offsets?"}
+    Need -->|Yes| Proof["Proofread"]
+    Proof --> Edits["Review ordered TextEdits"]
+    Need -->|No, rephrase| Rewrite["Request a local rewrite"]
+    Rewrite --> Guards["Check numbers, literals and structure"]
+    Guards --> Review["Review the whole suggestion"]
+```
+
+For example, inserting a character before a later spelling error shifts its position by one. Apply non-overlapping edits from the end or rebuild from untouched spans. See [the proofreader](src/czechcore/engine.py), [the rewrite implementation](src/czechcore/rewrite.py) and [the design decision](docs/decisions/0004-separate-proofread-and-rewrite.md).
 
 ## Measured status
 

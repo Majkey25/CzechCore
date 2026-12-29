@@ -11,7 +11,7 @@ Choose your operating system:
 ## Support matrix
 
 The table records the v0.3.2 verification baseline. The installation commands
-below use the v0.3.3 release.
+below use the v0.4.3 release.
 
 | Platform | v0.3.2 status | Installation | Verification |
 | --- | --- | --- | --- |
@@ -46,18 +46,18 @@ The exact command is platform-specific and shown in each guide.
 
 ## Release artifact
 
-Release: [CzechCore v0.3.3](https://github.com/Majkey25/CzechCore/releases/tag/v0.3.3)
+Release: [CzechCore v0.4.3](https://github.com/Majkey25/CzechCore/releases/tag/v0.4.3)
 
 Wheel:
 
 ~~~text
-czechcore-0.3.3-py3-none-any.whl
+czechcore-0.4.3-py3-none-any.whl
 ~~~
 
 Expected SHA-256:
 
 ~~~text
-926c110b1a5743a766d55d440bdf883d5e6d9b754fd51ec3a964dcf8c392fcec
+8b4d5fc30ce2922c8c2dd0e0cb30e90328b048594cdfe351b2296d1f3dc0ee2a
 ~~~
 
 Do not install a wheel with a different hash unless a different published release

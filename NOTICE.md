@@ -1,5 +1,11 @@
 # Third-party assets
 
+The desktop wheel includes `align.wasm`, compiled with
+[Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23).
+The [MIT notice](blood/LICENSE) covers the linked Blood runtime.
+[Wasmtime](https://github.com/bytecodealliance/wasmtime-py) is installed as
+a Python dependency.
+
 CzechCore source code does not contain the following model assets. The explicit
 `czechcore download` command retrieves them for local use.
 
