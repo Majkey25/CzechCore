@@ -6,6 +6,13 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-29
+
+### Changed
+
+- The Python engine now computes a trailing insertion or deletion directly
+  when the rest of the sentence is unchanged.
+
 ## [0.4.2] - 2026-12-28
 
 ### Changed

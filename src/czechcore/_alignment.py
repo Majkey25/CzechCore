@@ -175,6 +175,10 @@ def _use_blood(source: str, target: str) -> bool:
 def align(source: str, target: str) -> Alignment:
     if source == target:
         return Alignment(0, [])
+    # A full prefix is the earliest longest match, even when characters repeat.
+    if source.startswith(target) or target.startswith(source):
+        start = min(len(source), len(target))
+        return Alignment(abs(len(source) - len(target)), [(start, len(source), start, len(target))])
     if _use_blood(source, target):
         result = blood_alignment(source, target)
         if result is not None:

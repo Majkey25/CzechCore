@@ -34,7 +34,7 @@ def test_documentation_index_targets_exist() -> None:
 def test_device_setup_guides_are_versioned_and_linked() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     version = project["version"]
-    expected_hash = "d0fc65dee8b339640e3d7a23dfdf06160629129c7041f0d3a868cd614b0d909c"
+    expected_hash = "8b4d5fc30ce2922c8c2dd0e0cb30e90328b048594cdfe351b2296d1f3dc0ee2a"
     guide_paths = (
         ROOT / "docs" / "GETTING_STARTED.md",
         ROOT / "docs" / "setup" / "WINDOWS.md",
@@ -119,9 +119,9 @@ def test_android_ime_keeps_model_and_network_out_of_source_apk() -> None:
     wrapper = (ROOT / "android" / "gradle" / "wrapper" / "gradle-wrapper.properties").read_text(
         encoding="utf-8"
     )
-    assert "gradle-9.9.3-bin.zip" in wrapper
+    assert "gradle-9.9.4-bin.zip" in wrapper
     assert (
-        "distributionSha256Sum=4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b"
+        "distributionSha256Sum=b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b"
     ) in wrapper
 
 

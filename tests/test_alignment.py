@@ -54,6 +54,20 @@ def test_parallel_requests_do_not_share_scratch_buffers() -> None:
             future.result()
 
 
+@pytest.mark.parametrize("text", ["Už přijdu 🙂!", "ř" * 256])
+def test_trailing_edits_skip_matching(monkeypatch: pytest.MonkeyPatch, text: str) -> None:
+    def unexpected_match(*args: object, **kwargs: object) -> None:
+        pytest.fail("an exact prefix needs no match counting or search")
+
+    monkeypatch.setattr(_alignment, "_use_blood", unexpected_match)
+    monkeypatch.setattr(_alignment, "SequenceMatcher", unexpected_match)
+    n = len(text)
+    assert _alignment.align(text, text + "!!") == (2, [(n, n, n, n + 2)])
+    assert _alignment.align(text + "!!", text) == (2, [(n, n + 2, n, n)])
+    assert not candidate_is_safe(text, text + "!!", 1 / n)
+    assert candidate_is_safe(text, text + "!!", 2 / n)
+
+
 def test_cold_and_warm_dispatch_keep_the_same_ranges(monkeypatch: pytest.MonkeyPatch) -> None:
     called: list[int] = []
     compare = _alignment.blood_alignment
@@ -66,22 +80,16 @@ def test_cold_and_warm_dispatch_keep_the_same_ranges(monkeypatch: pytest.MonkeyP
     with ThreadPoolExecutor(max_workers=1) as pool:
         # A long sparse input should not pay the runtime import by itself.
         unique = "".join(chr(0x10000 + i) for i in range(4096))
-        assert pool.submit(_alignment.align, unique, unique + "!").result().changed == 1
+        assert pool.submit(_alignment.align, unique, "!" + unique).result().changed == 1
         # Each pair contributes 256**2 matching positions to the initial scan.
         source = "ř" * 256
-        target = source + "!"
+        target = "!" + source
         for _ in range(63):
-            assert pool.submit(_alignment.align, source, target).result() == (
-                1,
-                [(256, 256, 256, 257)],
-            )
+            assert pool.submit(_alignment.align, source, target).result() == (1, [(0, 0, 0, 1)])
         assert not called
         for size in (256, 95, 96):
             text = source[:size]
-            assert pool.submit(_alignment.align, text, text + "!").result() == (
-                1,
-                [(size, size, size, size + 1)],
-            )
+            assert pool.submit(_alignment.align, text, "!" + text).result() == (1, [(0, 0, 0, 1)])
         assert called == [256, 96]
 
 
@@ -133,11 +141,10 @@ def test_missing_runtime_keeps_reference_safety(monkeypatch: pytest.MonkeyPatch)
 
 def test_forged_change_cost_cannot_lower_the_threshold(monkeypatch: pytest.MonkeyPatch) -> None:
     source = "Stejné slovo " * 12
-    target = source + "!"
+    target = "!" + source
 
     def corrupted_read(*args: object) -> bytearray:
-        n = len(source)
-        return bytearray(struct.pack("<5I", 0, n, n, n, n + 1))
+        return bytearray(struct.pack("<5I", 0, 0, 0, 0, 1))
 
     with ThreadPoolExecutor(max_workers=1) as pool:
         assert pool.submit(_alignment.blood_alignment, source, target).result() is not None
@@ -247,8 +254,7 @@ sys.modules["_ctypes"] = None
 from czechcore import _alignment
 _alignment._local.remaining_matches = 0
 text = "Krásná slova " * 12
-n = len(text)
-assert _alignment.align(text, text + "!") == (1, [(n, n, n, n + 1)])
+assert _alignment.align(text, "!" + text) == (1, [(0, 0, 0, 1)])
 assert _alignment._local.disabled
 """
     completed = subprocess.run(
