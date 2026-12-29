@@ -6,7 +6,10 @@ where each string contains 96 to 16,384 Unicode code points. Shorter inputs
 avoid the cost of the Wasm call. Oversized pairs, missing runtimes, traps
 and invalid output use Python's `SequenceMatcher` with `autojunk=False`.
 
-Each thread starts in Python. For eligible pairs it counts the matching
+When one string is an exact prefix of the other, Python returns the trailing
+insertion or deletion directly. These edits do not count toward the Wasm threshold.
+
+Each thread starts in Python. For other eligible pairs it counts the matching
 positions that the first pass of `SequenceMatcher` would visit. For example,
 two occurrences of `ř` on one side and three on the other contribute six.
 At 4,194,304 cumulative matches the thread switches to Blood. This keeps
