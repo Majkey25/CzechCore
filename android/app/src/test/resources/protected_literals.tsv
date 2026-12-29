@@ -1,0 +1,49 @@
+reject	Otevři https://example.cz/docs.	Otevři https://example.cz/docs/archiv.
+reject	Viz https://example.cz/docs/	Viz https://example.cz/docs/nové
+reject	Viz HTTPS://example.cz/docs.	Viz HTTPS://example.cz/docs?lang=cs.
+reject	Viz https://example.cz/docs#část.	Viz https://example.cz/docs#část/další.
+reject	Viz https://example.cz/a(b)/soubor.	Viz https://example.cz/a(b)/jiný.
+reject	Viz https://example.cz/a?key[]=cs.	Viz https://example.cz/a?key[]=en.
+reject	Viz https://example.cz/O'Brien.	Viz https://example.cz/O'Brian.
+reject	Zkus https://x.cz/a nebo https://x.cz/a.	Zkus https://x.cz/a nebo https://x.cz/abc.
+reject	Zkus https://x.cz/a.	Zkus https://y.cz/?q=https://x.cz/a.
+reject	Viz https://x.cz/a.	Viz běžhttps://x.cz/a.
+reject	[A](https://x.cz/a)[B](https://x.cz/b)	[A](https://x.cz/a)[B](https://x.cz/b/c)
+reject	Piš na a@example.cz.	Piš na a@example.cz.com.
+reject	Piš na a@example.cz.	Piš na a@example.czč.
+reject	Piš na a@example.cz.	Piš na https://x.cz/a@example.cz.
+reject	Piš na žaneta@example.com.	Piš na žaneta@example.net.
+reject	Piš na a@příklad.cz.	Piš na b@příklad.cz.
+reject	Verze je v1.2.3.	Verze je v1.2.3.4.
+reject	Verze je v1.2.3.	Verze je v1.2.30.
+reject	Verze je v1.2.3.	Verze je v1.2.3a.
+reject	Verze je v1.2.3.	Verze je čv1.2.3.
+accept	Viz „https://example.cz/docs.“	Viz „https://example.cz/docs!“
+accept	Viz 'https://x.cz/O'Brien…'	Viz 'https://x.cz/O'Brien'.
+accept	Viz (http://[::1]:8080/docs/), prosím.	Viz http://[::1]:8080/docs/…
+accept	Viz https://x.cz/a_(b)/c?q=čaj&sort=a,b#část-1.	Viz https://x.cz/a_(b)/c?q=čaj&sort=a,b#část-1!
+accept	Viz https://x.cz/a nebo https://x.cz/a.	Viz https://x.cz/a, nebo https://x.cz/a!
+accept	Viz https://x.cz/a.	Viz https://x.cz/a/b i https://x.cz/a!
+accept	Piš na a@example.cz, verze v1.2.3.	Verze v1.2.3! Piš na a@example.cz.
+reject	run.sh	run. sh
+reject	Spusť run.sh.	Spusť run. sh.
+reject	Otevři návod.pdf a čti.	Otevři návod. pdf a čti.
+reject	Viz příklad.tar.gz níže.	Viz vzor.tar.gz níže.
+reject	Porovnej build_task.sh a build_task.sh.	Porovnej build_task.sh a build_task.sh.bak.
+reject	Otevři start.sh.	Otevři restart.sh.
+reject	Otevři start.sh.	Otevři https://example.cz/start.sh.
+reject	run.sh run.sh	run.sh
+reject	Stáhni v1.2.3.md.	Stáhni v1.2.3. md.
+reject	Viz např.https://example.cz/a.	Viz např.https://example.cz/b.
+accept	Viz např.https://example.cz/a.	Viz např. https://example.cz/a.
+accept	Spust run.sh nez odejdeš.	Spusť run.sh, než odejdeš.
+accept	Viz (návod.pdf).	Viz návod.pdf!
+accept	Např.vlk a pes.	Např. vlk a pes.
+accept	Bolí mě např.krk.	Bolí mě např. krk.
+accept	Je doma.to vím.	Je doma. To vím.
+accept	Cena je 10.50 Kč.	Cena je 10,50 Kč.
+accept	Je to např.test.	Je to např. test.
+accept	Je doma.Pak odešel.	Je doma. Pak odešel.
+accept	Byl doma.je to tak.	Byl doma. Je to tak.
+accept	Ahoj.Jak se máš?	Ahoj. Jak se máš?
+accept	Řekl že přijde.	Řekl, že přijde.

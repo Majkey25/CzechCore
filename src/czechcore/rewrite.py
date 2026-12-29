@@ -9,7 +9,7 @@ from typing import Protocol, cast
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
-from czechcore.core import CorrectionResult, protected_literal_count, protected_literals
+from czechcore.core import CorrectionResult, candidate_preserves_literals
 
 _NUMBER = re.compile(r"(?<!\w)[+-]?\d+(?:[ ./,:-]\d+)*(?!\w)")
 _SPECIAL_TOKEN = re.compile(r"<\s*\|\s*[A-Z0-9_ ]+\s*\|\s*>")
@@ -157,9 +157,8 @@ class HybridRewriter:
             if not literal or literal not in text:
                 raise ValueError("explicit protected literals must occur in source text")
 
-        required = (*protected_literals(text), *explicit)
         proofread = self._proofreader.correct(text).suggested_text
-        proofread_warnings = _invariant_warnings("proofread", text, proofread, required)
+        proofread_warnings = _invariant_warnings("proofread", text, proofread, explicit)
         if proofread_warnings:
             proofread = text
 
@@ -173,12 +172,12 @@ class HybridRewriter:
                 context = proofread
                 break
             context = context.replace(marker, literal)
-        context_warnings.extend(_invariant_warnings("context", text, context, required))
+        context_warnings.extend(_invariant_warnings("context", text, context, explicit))
         if context_warnings:
             context = proofread
 
         candidate = self._backend.rewrite(text, context).strip()
-        rewrite_warnings = _invariant_warnings("rewrite", text, candidate, required)
+        rewrite_warnings = _invariant_warnings("rewrite", text, candidate, explicit)
         if rewrite_warnings:
             return RewriteResult(
                 text,
@@ -197,7 +196,7 @@ class HybridRewriter:
                 break
             postchecked = postchecked.replace(marker, literal)
         if not postcheck_warnings:
-            postcheck_warnings.extend(_invariant_warnings("postcheck", text, postchecked, required))
+            postcheck_warnings.extend(_invariant_warnings("postcheck", text, postchecked, explicit))
         warnings = [*proofread_warnings, *context_warnings, *postcheck_warnings]
         if not postcheck_warnings and postchecked != candidate:
             warnings.append("postcheck_disagrees")
@@ -210,13 +209,10 @@ def _invariant_warnings(
     stage: str,
     source: str,
     candidate: str,
-    required: Sequence[str],
+    explicit: Sequence[str],
 ) -> list[str]:
     warnings: list[str] = []
-    if any(
-        protected_literal_count(candidate, literal) < protected_literal_count(source, literal)
-        for literal in required
-    ):
+    if not candidate_preserves_literals(source, candidate, explicit):
         warnings.append(f"{stage}_changed_protected_literal")
     if Counter(_NUMBER.findall(candidate)) != Counter(_NUMBER.findall(source)):
         warnings.append(f"{stage}_changed_number")

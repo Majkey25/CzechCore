@@ -9,8 +9,7 @@ from urllib.error import HTTPError
 
 import pytest
 
-from czechcore.core import CorrectionResult
-from czechcore.rewrite import HybridRewriter, LocalChatRewriteBackend
+from czechcore import CorrectionResult, HybridRewriter, LocalChatRewriteBackend
 
 
 class IdentityProofreader:
@@ -121,16 +120,34 @@ def test_hybrid_rewriter_rejects_chat_template_token() -> None:
     assert result.warnings == ("rewrite_added_special_token",)
 
 
-def test_hybrid_rewriter_requires_literal_token_boundary() -> None:
-    rewriter = HybridRewriter(
-        IdentityProofreader(),
-        StaticRewriteBackend("Nástroj pipA funguje."),
-    )
+@pytest.mark.parametrize(
+    ("source", "candidate", "protected"),
+    [
+        ("Nástroj pip funguje.", "Nástroj pipA funguje.", ("pip",)),
+        ("Otevři https://example.cz/docs.", "Otevři https://example.cz/docs/archiv.", ()),
+        ("Návod je v návod.pdf.", "Návod je v návod. pdf.", ()),
+    ],
+)
+def test_hybrid_rewriter_requires_literal_token_boundary(
+    source: str, candidate: str, protected: tuple[str, ...]
+) -> None:
+    rewriter = HybridRewriter(IdentityProofreader(), StaticRewriteBackend(candidate))
 
-    result = rewriter.suggest("Nástroj pip funguje.", protected=("pip",))
+    result = rewriter.suggest(source, protected=protected)
 
-    assert result.suggested_text == result.proofread_text
+    assert result.suggested_text == result.proofread_text == source
     assert result.warnings == ("rewrite_changed_protected_literal",)
+
+
+def test_hybrid_rewriter_can_move_a_url_and_change_sentence_punctuation() -> None:
+    url = "https://example.cz/docs?jazyk=cs#úvod"
+    candidate = f"Dokumentaci najdeš na {url}."
+    rewriter = HybridRewriter(IdentityProofreader(), StaticRewriteBackend(candidate))
+
+    result = rewriter.suggest(f"Na {url} najdeš dokumentaci.")
+
+    assert result.suggested_text == candidate
+    assert result.warnings == ()
 
 
 def test_hybrid_rewriter_falls_back_when_explicit_literal_disappears() -> None:

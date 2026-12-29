@@ -137,8 +137,12 @@ neural rewrite.
 
 ## Alignment and edit classes
 
-`difflib.SequenceMatcher(autojunk=False)` aligns the original and accepted
-candidate. Non-equal opcodes become immutable, non-overlapping `TextEdit`
+The alignment contract is `difflib.SequenceMatcher(autojunk=False)`. The
+[Blood implementation](../blood/README.md) uses the same longest contiguous
+match and resolves ties by earliest source position, then earliest candidate
+position. Each changed range costs the larger of its two lengths. The original
+threshold uses that sum divided by the source length, with a minimum denominator
+of one. Non-equal opcodes become immutable, non-overlapping `TextEdit`
 instances. Applying edits right-to-left reconstructs the candidate without
 invalidating earlier offsets.
 

@@ -5,9 +5,11 @@ from typing import Protocol
 
 from czechcore.backend import (
     MAX_INFERENCE_BATCH,
+    MAX_SENTENCE_CHARACTERS,
     BatchCorrectionBackend,
     CorrectionBackend,
     SentenceTooLongError,
+    SentenceValidator,
     TransformerBackend,
 )
 from czechcore.core import (
@@ -15,16 +17,17 @@ from czechcore.core import (
     Hypothesis,
     TextEdit,
     apply_edits,
-    candidate_is_safe,
     candidate_preserves_invariants,
-    extract_edits,
-    remove_adjacent_repeated_words,
+    repeated_word_candidate,
+    safe_edits,
 )
 from czechcore.tokenizer import CzechTokenizer, SentenceSpan
 
 SUGGESTION_MIN_CONFIDENCE = 0.25
 MAX_CHANGED_RATIO = 0.35
 MAX_DOCUMENT_CHARACTERS = 1_000_000
+
+type _SentenceWork = tuple[SentenceSpan, str, tuple[Hypothesis, ...] | int | None]
 
 
 class SentenceTokenizer(Protocol):
@@ -94,15 +97,26 @@ class CzechCore:
     def _correct_batch(
         self, texts: Sequence[str], autocorrect: bool, min_confidence: float
     ) -> tuple[CorrectionResult, ...]:
-        sentence_work: list[list[tuple[SentenceSpan, str, tuple[Hypothesis, ...] | int]]] = []
+        sentence_work: list[list[_SentenceWork]] = []
         requests: list[str] = []
         for text in texts:
-            work: list[tuple[SentenceSpan, str, tuple[Hypothesis, ...] | int]] = []
+            work: list[_SentenceWork] = []
             for sentence in self._tokenizer.sentences(text):
                 source = text[sentence.start : sentence.end]
-                mechanical = remove_adjacent_repeated_words(source)
-                if mechanical != source:
-                    hypotheses: tuple[Hypothesis, ...] | int = (Hypothesis(mechanical, 0.0, 0.95),)
+                hypotheses: tuple[Hypothesis, ...] | int | None
+                if max(len(source), len(sentence.tokenized)) > MAX_SENTENCE_CHARACTERS:
+                    hypotheses = None
+                elif (
+                    mechanical := repeated_word_candidate(text, sentence.start, sentence.end)
+                ) is not None:
+                    # Repeated words bypass generation but still need the model's token limit.
+                    try:
+                        if isinstance(self._backend, SentenceValidator):
+                            self._backend.validate_sentence(sentence.tokenized)
+                    except SentenceTooLongError:
+                        hypotheses = None
+                    else:
+                        hypotheses = (Hypothesis(mechanical, 0.0, 0.95),)
                 else:
                     hypotheses = len(requests)
                     requests.append(sentence.tokenized)
@@ -154,7 +168,7 @@ class CzechCore:
     @staticmethod
     def _build_result(
         text: str,
-        work: Sequence[tuple[SentenceSpan, str, tuple[Hypothesis, ...] | int]],
+        work: Sequence[_SentenceWork],
         generated: Sequence[tuple[Hypothesis, ...] | None],
         autocorrect: bool,
         min_confidence: float,
@@ -181,11 +195,14 @@ class CzechCore:
             if top.confidence < suggestion_min_confidence:
                 warnings.append(f"low_confidence:{sentence.start}:{sentence.end}")
                 continue
-            if not candidate_is_safe(source, top.text, max_changed_ratio):
+            apply_candidate = autocorrect and top.confidence >= min_confidence
+            proposed = safe_edits(
+                source, top.text, top.confidence, apply_candidate, max_changed_ratio
+            )
+            if proposed is None:
                 warnings.append(f"unsafe_candidate:{sentence.start}:{sentence.end}")
                 continue
 
-            apply_candidate = autocorrect and top.confidence >= min_confidence
             edits.extend(
                 TextEdit(
                     sentence.start + edit.start,
@@ -196,9 +213,11 @@ class CzechCore:
                     edit.confidence,
                     edit.applied,
                 )
-                for edit in extract_edits(source, top.text, top.confidence, apply_candidate)
+                for edit in proposed
             )
 
+        if not edits:
+            return CorrectionResult(text, text, text, (), tuple(warnings))
         all_edits = tuple(edits)
         suggested_text = apply_edits(text, all_edits)
         if not candidate_preserves_invariants(text, suggested_text):
@@ -209,6 +228,8 @@ class CzechCore:
                 (),
                 (*warnings, f"unsafe_document:0:{len(text)}"),
             )
-        applied_edits = tuple(edit for edit in all_edits if edit.applied)
-        output_text = apply_edits(text, applied_edits)
+        if all(edit.applied for edit in all_edits):
+            output_text = suggested_text
+        else:
+            output_text = apply_edits(text, tuple(edit for edit in all_edits if edit.applied))
         return CorrectionResult(text, suggested_text, output_text, all_edits, tuple(warnings))

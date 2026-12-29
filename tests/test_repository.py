@@ -34,7 +34,7 @@ def test_documentation_index_targets_exist() -> None:
 def test_device_setup_guides_are_versioned_and_linked() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     version = project["version"]
-    expected_hash = "c96f86e2471992b75872c66de5ddbb526f7cc5dcb4cd428f7813c5bab1ff902d"
+    expected_hash = "8b4d5fc30ce2922c8c2dd0e0cb30e90328b048594cdfe351b2296d1f3dc0ee2a"
     guide_paths = (
         ROOT / "docs" / "GETTING_STARTED.md",
         ROOT / "docs" / "setup" / "WINDOWS.md",
@@ -73,6 +73,11 @@ def test_platform_smoke_uses_real_model_on_all_desktop_runners() -> None:
 
     for runner in ("windows-latest", "macos-latest", "ubuntu-latest"):
         assert runner in workflow
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    version = project["version"]
+    assert f"gh release download v{version} " in workflow
+    assert f'--pattern "czechcore-{version}-py3-none-any.whl"' in workflow
+    assert f'install ".release/czechcore-{version}-py3-none-any.whl"' in workflow
     assert "python -m venv" in workflow
     assert "czechcore download" in workflow
     assert "-m model" in workflow
@@ -114,9 +119,9 @@ def test_android_ime_keeps_model_and_network_out_of_source_apk() -> None:
     wrapper = (ROOT / "android" / "gradle" / "wrapper" / "gradle-wrapper.properties").read_text(
         encoding="utf-8"
     )
-    assert "gradle-9.8.1-bin.zip" in wrapper
+    assert "gradle-9.9.3-bin.zip" in wrapper
     assert (
-        "distributionSha256Sum=dce76f55f8e251a3a1f130eb120f30b3d271de2b76c9b0729d316b5a1b6dc01f"
+        "distributionSha256Sum=4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b"
     ) in wrapper
 
 

@@ -6,6 +6,68 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-29
+
+### Changed
+
+- The Python engine now computes a trailing insertion or deletion directly
+  when the rest of the sentence is unchanged.
+
+## [0.4.2] - 2026-12-28
+
+### Changed
+
+- Apply corrections in one pass over the document. When autocorrect accepts
+  every suggestion, the engine reuses the checked text for its output.
+
+## [0.4.1] - 2026-12-27
+
+### Fixed
+
+- Read benchmark JSONL files one physical line at a time. Unicode separators
+  inside sentences stay intact. Failure reports retain line numbers across blank lines.
+
+## [0.4.0] - 2026-12-26
+
+### Changed
+
+- The desktop Python engine and character-level research metrics use a packaged
+  Blood WebAssembly module for longer sentence pairs. Wasmtime runs it locally.
+  The engine defers loading until enough comparison work accumulates. Short
+  inputs and unsupported runtimes use the Python reference algorithm. The input
+  text is cleared from the module's reused memory after every call. The module also
+  clears its character lookup and match tables before a normal return. After a trap
+  the instance is discarded. Change positions, sizes and cost are not cleared.
+  Without `ctypes`, the engine stays on the Python algorithm.
+- An accepted edit now reuses the alignment that passed the safety threshold.
+  Unicode offsets, protected text, scoring policy and model weights are unchanged.
+
+## [0.3.3] - 2026-12-13
+
+### Changed
+
+- Update the CTranslate2 converter to 4.9.2, with
+  an offline FP32 BART conversion and token score regression test.
+- Update Android Gradle Plugin to 9.5.1 and regenerate the Gradle 9.9.3 wrapper
+  with the official distribution checksum.
+
+### Fixed
+
+- Keep overlong sentences unchanged even when whitespace normalization shortens
+  the model input or the repeated-word rule skips model generation.
+- Reject Python correction and rewrite candidates that preserve a protected
+  literal only as part of a longer URL, email address, version or code token.
+- Keep complete links, email addresses and versions in Windows and Android
+  corrections. Allow sentence punctuation around links and preserve repeated
+  literals during automatic duplicate removal.
+- Prevent Windows and Android from deleting a word that matches the end of
+  a token cut off by the editor's context limit.
+- Keep a word that matches the end of a link or a filename extension, as in
+  `https://x.cz/je je` or `run.sh sh`, during repeated-word correction in
+  Python, Windows and Android.
+- Reject suggestions that split filenames such as `run.sh` into `run. sh`
+  in Python, Windows and Android, even without a repeated word.
+
 ## [0.3.2] - 2026-10-22
 
 ### Changed
@@ -157,7 +219,13 @@ All notable changes are documented here. The format follows
 - Android, Windows, ONNX/INT8, paragraph context, and personalization are not part
   of `v0.1.0`.
 
-[Unreleased]: https://github.com/Majkey25/CzechCore/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Majkey25/CzechCore/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/Majkey25/CzechCore/compare/v0.4.1...v0.4.2
+[0.4.1]: https://github.com/Majkey25/CzechCore/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/Majkey25/CzechCore/compare/v0.3.3...v0.4.0
+[0.3.3]: https://github.com/Majkey25/CzechCore/compare/v0.3.2...v0.3.3
+[0.3.2]: https://github.com/Majkey25/CzechCore/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/Majkey25/CzechCore/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/Majkey25/CzechCore/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Majkey25/CzechCore/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Majkey25/CzechCore/releases/tag/v0.1.0

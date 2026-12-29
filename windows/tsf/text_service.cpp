@@ -90,19 +90,8 @@ bool read_current_sentence(
     selection.range->Release();
     return false;
   }
-  size_t start = 0;
-  if (end > 1) {
-    for (size_t index = end - 1; index-- > 0;) {
-      const wchar_t value = context_text[index];
-      if (value == L'.' || value == L'!' || value == L'?' || value == L'\n') {
-        start = index + 1;
-        break;
-      }
-    }
-  }
-  while (start < end && std::iswspace(context_text[start]) != 0) {
-    ++start;
-  }
+  const size_t start = czechcore::current_sentence_start(
+      std::wstring_view(context_text).substr(0, end), context_text.size() == kContextCharacters);
   if (end - start < 2) {
     selection.range->Release();
     return false;

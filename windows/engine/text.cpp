@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cwctype>
 #include <regex>
+#include <set>
 #include <stdexcept>
 #include <utility>
 
@@ -15,6 +16,11 @@ namespace {
 
 constexpr size_t kMaxModelTokens = 256;
 constexpr size_t kMaxWordCodePoints = 100;
+
+struct Span {
+  size_t start;
+  size_t end;
+};
 
 void append_utf8(std::string& output, uint32_t code_point) {
   if (code_point <= 0x7f) {
@@ -161,22 +167,99 @@ class JsonStringArrayParser final {
   size_t position_ = 0;
 };
 
+bool has_character_type(wchar_t value, WORD mask) {
+  WORD type = 0;
+  return GetStringTypeW(CT_CTYPE1, &value, 1, &type) != 0 && (type & mask) != 0;
+}
+
 bool is_punctuation(wchar_t value) {
   if ((value >= L'!' && value <= L'/') || (value >= L':' && value <= L'@')
       || (value >= L'[' && value <= L'`') || (value >= L'{' && value <= L'~')) {
     return true;
   }
-  WORD type = 0;
-  return GetStringTypeW(CT_CTYPE1, &value, 1, &type) != 0 && (type & C1_PUNCT) != 0;
+  return has_character_type(value, C1_PUNCT);
 }
 
 bool is_control(wchar_t value) {
   if (value == L'\t' || value == L'\n' || value == L'\r') {
     return false;
   }
-  WORD type = 0;
-  return value == L'\0'
-      || (GetStringTypeW(CT_CTYPE1, &value, 1, &type) != 0 && (type & C1_CNTRL) != 0);
+  return value == L'\0' || has_character_type(value, C1_CNTRL);
+}
+
+bool is_word(wchar_t value) {
+  return value == L'_' || has_character_type(value, C1_ALPHA | C1_DIGIT);
+}
+
+size_t url_end(std::wstring_view text, size_t end) {
+  constexpr std::wstring_view delimiters = L"\"„“‚‘«»<>{}”’";
+  // Keep paired brackets in IPv6 addresses, paths and queries. An outer closer ends the URL.
+  std::wstring closing;
+  for (; end < text.size(); ++end) {
+    const wchar_t value = text[end];
+    if (has_character_type(value, C1_SPACE) || delimiters.find(value) != std::wstring_view::npos) {
+      break;
+    }
+    if (value == L'(' || value == L'[') {
+      closing.push_back(value == L'(' ? L')' : L']');
+    } else if (value == L')' || value == L']') {
+      if (closing.empty() || closing.back() != value) {
+        break;
+      }
+      closing.pop_back();
+    }
+  }
+  return end;
+}
+
+std::vector<Span> protected_spans(std::wstring_view text) {
+  const bool filenames_only = text.find_first_of(L":@0123456789") == std::wstring_view::npos;
+  if (filenames_only && (text.size() < 4 || text.find(L'.') >= text.size() - 2)) {
+    return {};
+  }
+  static const std::wregex pattern(
+      LR"(([Hh][Tt][Tt][Pp][Ss]?://)|)"
+      LR"([\w.+-]+@[\w-]+(?:\.[\w-]+)+|)"
+      // Exclude vowels and syllabic r/l so "doma.je" and "např.vlk" can split.
+      LR"(([\w-]+(?:\.[a-z0-9_]+)*\.[bcdfghjkmnpqstvwxz]{2,}(?![\w-]|\.\w|://))|)"
+      LR"(v?[0-9]+(?:\.[0-9]+){2,})");
+  constexpr std::wstring_view punctuation = L".,;:!?…";
+  std::vector<Span> spans;
+  std::wcmatch match;
+  for (size_t start = 0; start < text.size(); ++start) {
+    // Avoid rescanning long runs of digits, dots and hyphens from every position.
+    const bool inside_name = start > 0 && (text[start - 1] == L'.' || text[start - 1] == L'-');
+    if ((start > 0 && is_word(text[start - 1]))
+        || (filenames_only && (inside_name || (text[start] != L'-' && !is_word(text[start]))))
+        || !std::regex_search(text.data() + start, text.data() + text.size(), match, pattern,
+                              std::regex_constants::match_continuous)) {
+      continue;
+    }
+    size_t end = start + static_cast<size_t>(match.length());
+    if (match[1].matched) {
+      const size_t offset = url_end(text, end);
+      if (offset == end) {
+        continue;
+      }
+      end = text.find_last_not_of(punctuation, offset - 1) + 1;
+      if (start > 0 && text[start - 1] == L'\'' && text[end - 1] == L'\'') {
+        end = text.find_last_not_of(punctuation, end - 2) + 1;
+      }
+    } else if ((end < text.size() && is_word(text[end])) || (match[2].matched && inside_name)) {
+      continue;
+    }
+    spans.push_back({start, end});
+    start = end - 1;
+  }
+  return spans;
+}
+
+std::multiset<std::wstring_view> protected_literals(std::wstring_view text) {
+  std::multiset<std::wstring_view> literals;
+  for (const Span span : protected_spans(text)) {
+    literals.insert(text.substr(span.start, span.end - span.start));
+  }
+  return literals;
 }
 
 size_t code_point_count(std::wstring_view value) {
@@ -289,11 +372,38 @@ std::string utf16_to_utf8(std::wstring_view value) {
   return result;
 }
 
+size_t current_sentence_start(std::wstring_view text, bool possibly_truncated) {
+  size_t start = 0;
+  // Punctuation inside a clipped token cannot establish a sentence boundary.
+  if (possibly_truncated) {
+    while (start < text.size() && std::iswspace(text[start]) == 0) {
+      ++start;
+    }
+  }
+  if (text.size() > 1) {
+    const auto spans = protected_spans(text);
+    for (size_t index = text.size() - 1; index-- > start;) {
+      const wchar_t value = text[index];
+      // Splitting a filename here would turn its extension into a standalone word.
+      if (value == L'.' && index > 0 && is_word(text[index - 1]) && is_word(text[index + 1])) {
+        continue;
+      }
+      if ((value == L'.' || value == L'!' || value == L'?' || value == L'\n')
+          && std::ranges::none_of(spans, [index](Span span) {
+               return span.start <= index && index < span.end;
+             })) {
+        start = index + 1;
+        break;
+      }
+    }
+  }
+  while (start < text.size() && std::iswspace(text[start]) != 0) {
+    ++start;
+  }
+  return start;
+}
+
 std::optional<std::string> remove_adjacent_duplicate(std::string_view source) {
-  struct Span {
-    size_t start;
-    size_t end;
-  };
   std::vector<Span> words;
   size_t position = 0;
   while (position < source.size()) {
@@ -324,45 +434,23 @@ std::optional<std::string> remove_adjacent_duplicate(std::string_view source) {
     repaired = std::string(source.substr(0, words[index - 1].end))
         + std::string(source.substr(words[index].end));
   }
+  if (repaired && !preserves_protected_text(source, *repaired)) {
+    return std::nullopt;
+  }
   return repaired;
 }
 
 bool preserves_protected_text(std::string_view source, std::string_view candidate) {
-  static const std::vector<std::regex> patterns = {
-      std::regex(R"(https?://[^\s<>()\[\]{}]+)"),
-      std::regex(R"([A-Za-z0-9_.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)"),
-      std::regex(R"(v?[0-9]+(?:\.[0-9]+){2,})")};
-  const std::string source_text(source);
-  const std::string candidate_text(candidate);
-  for (const std::regex& pattern : patterns) {
-    for (std::sregex_iterator match(source_text.begin(), source_text.end(), pattern), end;
-         match != end;
-         ++match) {
-      std::string literal = match->str();
-      while (!literal.empty()
-             && std::string_view(".,;:!?").find(literal.back()) != std::string_view::npos) {
-        literal.pop_back();
-      }
-      if (literal.empty()) {
-        continue;
-      }
-      size_t source_count = 0;
-      size_t candidate_count = 0;
-      for (size_t offset = 0; (offset = source_text.find(literal, offset)) != std::string::npos;
-           offset += literal.size()) {
-        ++source_count;
-      }
-      for (size_t offset = 0;
-           (offset = candidate_text.find(literal, offset)) != std::string::npos;
-           offset += literal.size()) {
-        ++candidate_count;
-      }
-      if (candidate_count < source_count) {
-        return false;
-      }
-    }
+  if (source == candidate) {
+    return true;
   }
-  return true;
+  const auto source_text = utf8_to_utf16(source);
+  const auto required = protected_literals(source_text);
+  if (required.empty()) {
+    return true;
+  }
+  const auto candidate_text = utf8_to_utf16(candidate);
+  return std::ranges::includes(protected_literals(candidate_text), required);
 }
 
 WordPieceTokenizer WordPieceTokenizer::from_json(std::string_view json) {
