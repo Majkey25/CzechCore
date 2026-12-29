@@ -6,6 +6,15 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-29
+
+### Changed
+
+- The optional portable tools now use CMake 4.5.1 and CTranslate2 4.9.5.
+- Android source builds now use Android Gradle Plugin 9.5.3 and the
+  checksum-verified Gradle 9.9.4 wrapper.
+- Development checks now use ty 1.5.0.
+
 ## [0.4.3] - 2026-12-29
 
 ### Changed
@@ -219,7 +228,9 @@ All notable changes are documented here. The format follows
 - Android, Windows, ONNX/INT8, paragraph context, and personalization are not part
   of `v0.1.0`.
 
-[Unreleased]: https://github.com/Majkey25/CzechCore/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/Majkey25/CzechCore/compare/v0.4.4...HEAD
+[0.4.4]: https://github.com/Majkey25/CzechCore/compare/v0.4.3...v0.4.4
+[0.4.3]: https://github.com/Majkey25/CzechCore/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/Majkey25/CzechCore/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Majkey25/CzechCore/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Majkey25/CzechCore/compare/v0.3.3...v0.4.0

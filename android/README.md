@@ -4,12 +4,15 @@ This directory builds the source-only CzechCore keyboard used by the Android
 emulator evidence. It is a real `InputMethodService`, but not yet a signed public
 APK or Play Store release.
 
-## Verified configuration
+## Build configuration
+
+The table lists the current Gradle pins. The emulator results below predate
+the toolchain update in v0.4.4.
 
 | Component | Version |
 | --- | --- |
-| Android Gradle Plugin | 9.5.1 |
-| Gradle wrapper | 9.9.1 |
+| Android Gradle Plugin | 9.5.3 |
+| Gradle wrapper | 9.9.4 |
 | Java | 17 |
 | compile / target SDK | 36 / 36 |
 | minimum SDK | 26 |

@@ -24,7 +24,7 @@
 </p>
 
 > [!IMPORTANT]
-> `v0.4.3` remains a research release. Review proposed edits before applying
+> `v0.4.4` remains a research release. Review proposed edits before applying
 > them. The proofread engine, structured edits, evaluation
 > pipeline, review-only local rewrite path, Android IME, and Windows TSF source
 > adapters are implemented. Native Android/Windows binaries remain unsigned and

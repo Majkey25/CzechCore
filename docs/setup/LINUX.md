@@ -30,20 +30,20 @@ For another distribution, install a 64-bit CPython 3.12 interpreter and venv
 support from the distribution or [python.org](https://www.python.org/downloads/).
 Do not translate the Ubuntu package names blindly.
 
-## 2. Download and verify v0.4.3
+## 2. Download and verify v0.4.4
 
 ~~~bash
 mkdir -p CzechCoreRuntime
 cd CzechCoreRuntime
-curl -fL -o czechcore-0.4.3-py3-none-any.whl \
-  https://github.com/Majkey25/CzechCore/releases/download/v0.4.3/czechcore-0.4.3-py3-none-any.whl
-sha256sum czechcore-0.4.3-py3-none-any.whl
+curl -fL -o czechcore-0.4.4-py3-none-any.whl \
+  https://github.com/Majkey25/CzechCore/releases/download/v0.4.4/czechcore-0.4.4-py3-none-any.whl
+sha256sum czechcore-0.4.4-py3-none-any.whl
 ~~~
 
 Required hash:
 
 ~~~text
-8b4d5fc30ce2922c8c2dd0e0cb30e90328b048594cdfe351b2296d1f3dc0ee2a
+020e2abcdc810225c407f9dafd855a3530424d001f2743742b0a8ba6e49c8af2
 ~~~
 
 Stop if it differs.
@@ -53,7 +53,7 @@ Stop if it differs.
 ~~~bash
 python3.12 -m venv .venv
 .venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install ./czechcore-0.4.3-py3-none-any.whl
+.venv/bin/python -m pip install ./czechcore-0.4.4-py3-none-any.whl
 .venv/bin/python -m pip check
 .venv/bin/czechcore --version
 ~~~
@@ -62,7 +62,7 @@ Expected:
 
 ~~~text
 No broken requirements found.
-czechcore 0.4.3
+czechcore 0.4.4
 ~~~
 
 Never install CzechCore into the distribution-managed system environment.
