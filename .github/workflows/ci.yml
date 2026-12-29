@@ -22,8 +22,35 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-          cache: pip
-      - run: python -m pip install -e ".[dev,portable]"
+      # Keep the CPU jobs separate from the platform smoke tests' full pip caches.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pip
+          key: pip-cpu-${{ runner.os }}-${{ runner.arch }}-${{ matrix.python-version }}-${{ hashFiles('pyproject.toml') }}
+      - name: Install development and portable dependencies with CPU PyTorch
+        shell: python
+        run: |
+          import re
+          import subprocess
+          import sys
+          import tempfile
+          import tomllib
+          from pathlib import Path
+
+          with open("pyproject.toml", "rb") as project:
+              dependencies = tomllib.load(project)["project"]["dependencies"]
+          torch, = (dep for dep in dependencies if re.match(r"torch\s*(?:[<>=~!]|$)", dep, re.I))
+          pip = [sys.executable, "-m", "pip"]
+          with tempfile.TemporaryDirectory() as dest:
+              subprocess.run([
+                  *pip, "--isolated", "download", "--disable-pip-version-check",
+                  "--no-deps", "--only-binary=:all:", "--index-url", "https://download.pytorch.org/whl/cpu",
+                  "--dest", dest, torch,
+              ], check=True)
+              wheel, = Path(dest).glob("*.whl")
+              if not wheel.match("torch-*+cpu-*.whl"):
+                  raise SystemExit(f"Expected a CPU PyTorch wheel, got {wheel.name}")
+              subprocess.run([*pip, "install", "-e", ".[dev,portable]", wheel], check=True)
       - run: python -m pip check
       - run: ct2-transformers-converter --help
       - run: python -m tools.research.validate_sources --schema-only
