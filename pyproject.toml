@@ -49,7 +49,7 @@ research = [
     "ufal.morphodita==1.11.3.3",
 ]
 portable = [
-    "cmake==4.5.1",
+    "cmake==4.5.2",
     "ctranslate2==4.9.5",
     "ninja==1.13.2",
 ]
